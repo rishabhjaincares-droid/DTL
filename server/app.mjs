@@ -1,0 +1,62 @@
+import { createServer } from 'node:http';
+import { randomBytes, createHash } from 'node:crypto';
+import { openDatabase } from './database.mjs';
+import { ApiError, requireThat } from './validation.mjs';
+
+const hash = value => createHash('sha256').update(value).digest('hex');
+function bodyOf(request) {
+  return new Promise((resolve,reject)=>{
+    let size=0;const chunks=[];let oversized=false;
+    request.on('data',chunk=>{size+=chunk.length;if(size>1024*1024){if(!oversized)reject(new ApiError(413,'Request body is too large.'));oversized=true;return;}if(!oversized)chunks.push(chunk);});
+    request.on('end',()=>{if(oversized)return;try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{reject(new ApiError(400,'Invalid JSON body.'));}});
+    request.on('error',reject);
+  });
+}
+export function createApp({filename,origins=['http://127.0.0.1:5173','http://localhost:5173']}={}) {
+  const store=openDatabase(filename??':memory:');
+  const rate=new Map();
+  const send=(response,status,payload)=>{
+    response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+    response.end(JSON.stringify(payload));
+  };
+  const server=createServer(async(request,response)=>{
+    try {
+      const url=new URL(request.url,'http://127.0.0.1');
+      if(request.method==='GET'&&url.pathname==='/api/health') return send(response,200,{ok:true,database:'sqlite',mode:'local-demo',revision:store.revision()});
+      if(!url.pathname.startsWith('/api/')) throw new ApiError(404,'API route not found.');
+      if(['POST','PATCH','PUT','DELETE'].includes(request.method)) {
+        requireThat(origins.includes(request.headers.origin),'Request origin is not allowed.',403);
+        requireThat(request.headers['content-type']?.split(';')[0]==='application/json','Use application/json.',415);
+      }
+      if(request.method==='POST'&&url.pathname==='/api/demo/session') {
+        const address=request.socket.remoteAddress;
+        const previous=rate.get(address);const now=Date.now();const bucket=previous&&now-previous.start<60000?previous:{start:now,count:0};
+        bucket.count++;rate.set(address,bucket);requireThat(bucket.count<=120,'Too many session requests. Try again shortly.',429);
+        const body=await bodyOf(request);
+        requireThat(body&&['Student','Teacher'].includes(body.role),'Choose Student or Teacher.');
+        const userId=body.role==='Teacher'?'MC':body.studentId??'CS2401';
+        const user=store.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(userId,body.role);
+        requireThat(user,'Unknown demo identity.');
+        const token=randomBytes(32).toString('hex');
+        store.db.prepare('DELETE FROM sessions WHERE expires<?').run(now);
+        store.db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token),user.id,now+24*60*60*1000);
+        return send(response,201,{token,user:{id:user.id,name:user.name,role:user.role},mode:'local-demo'});
+      }
+      const match=/^Bearer ([a-f0-9]{64})$/.exec(request.headers.authorization??'');
+      const user=match?store.db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').get(hash(match[1]),Date.now()):null;
+      requireThat(user,'A demo session is required.',401);
+      if(request.method==='GET'&&url.pathname==='/api/workspace') return send(response,200,store.snapshot(user));
+      if(request.method==='PATCH'&&url.pathname==='/api/workspace') return send(response,200,store.update(user,await bodyOf(request)));
+      if(request.method==='DELETE'&&url.pathname==='/api/demo/session') {
+        store.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(match[1]));
+        return send(response,200,{ok:true});
+      }
+      throw new ApiError(404,'API route not found.');
+    } catch(error) {
+      if(!(error instanceof ApiError)) console.error('API request failed:',error);
+      if(!response.headersSent)send(response,error instanceof ApiError?error.status:500,{error:error instanceof ApiError?error.message:'The server could not complete this request.'});
+    }
+  });
+  server.requestTimeout=15000;server.headersTimeout=10000;
+  return {server,store,async close(){await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));store.close();}};
+}

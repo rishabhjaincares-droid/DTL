@@ -1,0 +1,782 @@
+{
+  "student-imgComparisonTrend": {
+    "path": "/assets/student-imgComparisonTrend.png"
+  },
+  "student-imgGraduationCap": {
+    "path": "/assets/student-imgGraduationCap.svg"
+  },
+  "student-imgLayoutDashboard": {
+    "path": "/assets/student-imgLayoutDashboard.svg"
+  },
+  "student-imgCalendarClock": {
+    "path": "/assets/student-imgCalendarClock.svg"
+  },
+  "student-imgFiles": {
+    "path": "/assets/student-imgFiles.svg"
+  },
+  "student-imgChartNoAxesCombined": {
+    "path": "/assets/student-imgChartNoAxesCombined.svg"
+  },
+  "student-imgCalendarCheck": {
+    "path": "/assets/student-imgCalendarCheck.svg"
+  },
+  "student-imgUserRound": {
+    "path": "/assets/student-imgUserRound.svg"
+  },
+  "student-imgBookOpen": {
+    "path": "/assets/student-imgBookOpen.svg"
+  },
+  "student-imgCircleHelp": {
+    "path": "/assets/student-imgCircleHelp.svg"
+  },
+  "student-imgChevronsUpDown": {
+    "path": "/assets/student-imgChevronsUpDown.svg"
+  },
+  "student-imgChevronRight": {
+    "path": "/assets/student-imgChevronRight.svg"
+  },
+  "student-imgSearch": {
+    "path": "/assets/student-imgSearch.svg"
+  },
+  "student-imgBell": {
+    "path": "/assets/student-imgBell.svg"
+  },
+  "student-imgCalendarDays": {
+    "path": "/assets/student-imgCalendarDays.svg"
+  },
+  "student-imgCalendarCheck1": {
+    "path": "/assets/student-imgCalendarCheck1.svg"
+  },
+  "student-imgChartNoAxesCombined1": {
+    "path": "/assets/student-imgChartNoAxesCombined1.svg"
+  },
+  "student-imgClock3": {
+    "path": "/assets/student-imgClock3.svg"
+  },
+  "student-imgFiles1": {
+    "path": "/assets/student-imgFiles1.svg"
+  },
+  "student-imgCircleCheck": {
+    "path": "/assets/student-imgCircleCheck.svg"
+  },
+  "student-imgMarker": {
+    "path": "/assets/student-imgMarker.svg"
+  },
+  "student-imgMarker1": {
+    "path": "/assets/student-imgMarker1.svg"
+  },
+  "student-imgAverageTrend": {
+    "path": "/assets/student-imgAverageTrend.svg"
+  },
+  "student-imgAverageArea": {
+    "path": "/assets/student-imgAverageArea.svg"
+  },
+  "4-60933-imgComparisonTrend": {
+    "path": "/assets/4-60933-imgComparisonTrend.png"
+  },
+  "4-60933-imgGraduationCap": {
+    "path": "/assets/4-60933-imgGraduationCap.svg"
+  },
+  "4-60933-imgLayoutDashboard": {
+    "path": "/assets/4-60933-imgLayoutDashboard.svg"
+  },
+  "4-60933-imgCalendarClock": {
+    "path": "/assets/4-60933-imgCalendarClock.svg"
+  },
+  "4-60933-imgCloudUpload": {
+    "path": "/assets/4-60933-imgCloudUpload.svg"
+  },
+  "4-60933-imgNotebookPen": {
+    "path": "/assets/4-60933-imgNotebookPen.svg"
+  },
+  "4-60933-imgCalendarCheck": {
+    "path": "/assets/4-60933-imgCalendarCheck.svg"
+  },
+  "4-60933-imgUsersRound": {
+    "path": "/assets/4-60933-imgUsersRound.svg"
+  },
+  "4-60933-imgBookOpen": {
+    "path": "/assets/4-60933-imgBookOpen.svg"
+  },
+  "4-60933-imgCircleHelp": {
+    "path": "/assets/4-60933-imgCircleHelp.svg"
+  },
+  "4-60933-imgChevronsUpDown": {
+    "path": "/assets/4-60933-imgChevronsUpDown.svg"
+  },
+  "4-60933-imgChevronRight": {
+    "path": "/assets/4-60933-imgChevronRight.svg"
+  },
+  "4-60933-imgSearch": {
+    "path": "/assets/4-60933-imgSearch.svg"
+  },
+  "4-60933-imgBell": {
+    "path": "/assets/4-60933-imgBell.svg"
+  },
+  "4-60933-imgChevronDown": {
+    "path": "/assets/4-60933-imgChevronDown.svg"
+  },
+  "4-60933-imgUsersRound1": {
+    "path": "/assets/4-60933-imgUsersRound1.svg"
+  },
+  "4-60933-imgChartNoAxesCombined": {
+    "path": "/assets/4-60933-imgChartNoAxesCombined.svg"
+  },
+  "4-60933-imgCalendarCheck1": {
+    "path": "/assets/4-60933-imgCalendarCheck1.svg"
+  },
+  "4-60933-imgNotebookPen1": {
+    "path": "/assets/4-60933-imgNotebookPen1.svg"
+  },
+  "4-60933-imgMarker": {
+    "path": "/assets/4-60933-imgMarker.svg"
+  },
+  "4-60933-imgMarker1": {
+    "path": "/assets/4-60933-imgMarker1.svg"
+  },
+  "4-60933-imgAverageTrend": {
+    "path": "/assets/4-60933-imgAverageTrend.svg"
+  },
+  "4-60933-imgAverageArea": {
+    "path": "/assets/4-60933-imgAverageArea.svg"
+  },
+  "4-60933-imgTrendingUp": {
+    "path": "/assets/4-60933-imgTrendingUp.svg"
+  },
+  "4-60933-imgNotebookPen2": {
+    "path": "/assets/4-60933-imgNotebookPen2.svg"
+  },
+  "4-60933-imgFileCheck2": {
+    "path": "/assets/4-60933-imgFileCheck2.svg"
+  },
+  "4-60933-imgTriangleAlert": {
+    "path": "/assets/4-60933-imgTriangleAlert.svg"
+  },
+  "4-59423-imgGraduationCap": {
+    "path": "/assets/4-59423-imgGraduationCap.svg"
+  },
+  "4-59423-imgLayoutDashboard": {
+    "path": "/assets/4-59423-imgLayoutDashboard.svg"
+  },
+  "4-59423-imgCalendarClock": {
+    "path": "/assets/4-59423-imgCalendarClock.svg"
+  },
+  "4-59423-imgFiles": {
+    "path": "/assets/4-59423-imgFiles.svg"
+  },
+  "4-59423-imgChartNoAxesCombined": {
+    "path": "/assets/4-59423-imgChartNoAxesCombined.svg"
+  },
+  "4-59423-imgCalendarCheck": {
+    "path": "/assets/4-59423-imgCalendarCheck.svg"
+  },
+  "4-59423-imgUserRound": {
+    "path": "/assets/4-59423-imgUserRound.svg"
+  },
+  "4-59423-imgBookOpen": {
+    "path": "/assets/4-59423-imgBookOpen.svg"
+  },
+  "4-59423-imgCircleHelp": {
+    "path": "/assets/4-59423-imgCircleHelp.svg"
+  },
+  "4-59423-imgChevronsUpDown": {
+    "path": "/assets/4-59423-imgChevronsUpDown.svg"
+  },
+  "4-59423-imgChevronRight": {
+    "path": "/assets/4-59423-imgChevronRight.svg"
+  },
+  "4-59423-imgSearch": {
+    "path": "/assets/4-59423-imgSearch.svg"
+  },
+  "4-59423-imgBell": {
+    "path": "/assets/4-59423-imgBell.svg"
+  },
+  "4-59423-imgSparkles": {
+    "path": "/assets/4-59423-imgSparkles.svg"
+  },
+  "4-59423-imgChevronDown": {
+    "path": "/assets/4-59423-imgChevronDown.svg"
+  },
+  "4-59423-imgCalendarDays": {
+    "path": "/assets/4-59423-imgCalendarDays.svg"
+  },
+  "4-59423-imgEllipsis": {
+    "path": "/assets/4-59423-imgEllipsis.svg"
+  },
+  "4-59423-imgCalendarDays1": {
+    "path": "/assets/4-59423-imgCalendarDays1.svg"
+  },
+  "4-59423-imgCalendarDays2": {
+    "path": "/assets/4-59423-imgCalendarDays2.svg"
+  },
+  "4-59423-imgCheck": {
+    "path": "/assets/4-59423-imgCheck.svg"
+  },
+  "4-59423-imgCircleCheck": {
+    "path": "/assets/4-59423-imgCircleCheck.svg"
+  },
+  "4-59423-imgShieldCheck": {
+    "path": "/assets/4-59423-imgShieldCheck.svg"
+  },
+  "4-59423-imgSparkles1": {
+    "path": "/assets/4-59423-imgSparkles1.svg"
+  },
+  "4-59423-imgClock": {
+    "path": "/assets/4-59423-imgClock.svg"
+  },
+  "4-59678-imgGraduationCap": {
+    "path": "/assets/4-59678-imgGraduationCap.svg"
+  },
+  "4-59678-imgLayoutDashboard": {
+    "path": "/assets/4-59678-imgLayoutDashboard.svg"
+  },
+  "4-59678-imgCalendarClock": {
+    "path": "/assets/4-59678-imgCalendarClock.svg"
+  },
+  "4-59678-imgFiles": {
+    "path": "/assets/4-59678-imgFiles.svg"
+  },
+  "4-59678-imgChartNoAxesCombined": {
+    "path": "/assets/4-59678-imgChartNoAxesCombined.svg"
+  },
+  "4-59678-imgCalendarCheck": {
+    "path": "/assets/4-59678-imgCalendarCheck.svg"
+  },
+  "4-59678-imgUserRound": {
+    "path": "/assets/4-59678-imgUserRound.svg"
+  },
+  "4-59678-imgBookOpen": {
+    "path": "/assets/4-59678-imgBookOpen.svg"
+  },
+  "4-59678-imgCircleHelp": {
+    "path": "/assets/4-59678-imgCircleHelp.svg"
+  },
+  "4-59678-imgChevronsUpDown": {
+    "path": "/assets/4-59678-imgChevronsUpDown.svg"
+  },
+  "4-59678-imgChevronRight": {
+    "path": "/assets/4-59678-imgChevronRight.svg"
+  },
+  "4-59678-imgSearch": {
+    "path": "/assets/4-59678-imgSearch.svg"
+  },
+  "4-59678-imgBell": {
+    "path": "/assets/4-59678-imgBell.svg"
+  },
+  "4-59678-imgHistory": {
+    "path": "/assets/4-59678-imgHistory.svg"
+  },
+  "4-59678-imgChevronDown": {
+    "path": "/assets/4-59678-imgChevronDown.svg"
+  },
+  "4-59678-imgEye": {
+    "path": "/assets/4-59678-imgEye.svg"
+  },
+  "4-59678-imgDownload": {
+    "path": "/assets/4-59678-imgDownload.svg"
+  },
+  "4-59678-imgFileText": {
+    "path": "/assets/4-59678-imgFileText.svg"
+  },
+  "4-59678-imgLockKeyhole": {
+    "path": "/assets/4-59678-imgLockKeyhole.svg"
+  },
+  "4-59678-imgArrowRight": {
+    "path": "/assets/4-59678-imgArrowRight.svg"
+  },
+  "4-59678-imgArrowRight1": {
+    "path": "/assets/4-59678-imgArrowRight1.svg"
+  },
+  "4-59895-imgGraduationCap": {
+    "path": "/assets/4-59895-imgGraduationCap.svg"
+  },
+  "4-59895-imgLayoutDashboard": {
+    "path": "/assets/4-59895-imgLayoutDashboard.svg"
+  },
+  "4-59895-imgCalendarClock": {
+    "path": "/assets/4-59895-imgCalendarClock.svg"
+  },
+  "4-59895-imgFiles": {
+    "path": "/assets/4-59895-imgFiles.svg"
+  },
+  "4-59895-imgChartNoAxesCombined": {
+    "path": "/assets/4-59895-imgChartNoAxesCombined.svg"
+  },
+  "4-59895-imgCalendarCheck": {
+    "path": "/assets/4-59895-imgCalendarCheck.svg"
+  },
+  "4-59895-imgUserRound": {
+    "path": "/assets/4-59895-imgUserRound.svg"
+  },
+  "4-59895-imgBookOpen": {
+    "path": "/assets/4-59895-imgBookOpen.svg"
+  },
+  "4-59895-imgCircleHelp": {
+    "path": "/assets/4-59895-imgCircleHelp.svg"
+  },
+  "4-59895-imgChevronsUpDown": {
+    "path": "/assets/4-59895-imgChevronsUpDown.svg"
+  },
+  "4-59895-imgChevronRight": {
+    "path": "/assets/4-59895-imgChevronRight.svg"
+  },
+  "4-59895-imgSearch": {
+    "path": "/assets/4-59895-imgSearch.svg"
+  },
+  "4-59895-imgBell": {
+    "path": "/assets/4-59895-imgBell.svg"
+  },
+  "4-59895-imgArrowLeft": {
+    "path": "/assets/4-59895-imgArrowLeft.svg"
+  },
+  "4-59895-imgExternalLink": {
+    "path": "/assets/4-59895-imgExternalLink.svg"
+  },
+  "4-59895-imgChevronsUpDown1": {
+    "path": "/assets/4-59895-imgChevronsUpDown1.svg"
+  },
+  "4-59895-imgChevronsUpDown2": {
+    "path": "/assets/4-59895-imgChevronsUpDown2.svg"
+  },
+  "4-59895-imgCheck": {
+    "path": "/assets/4-59895-imgCheck.svg"
+  },
+  "4-59895-imgSparkles": {
+    "path": "/assets/4-59895-imgSparkles.svg"
+  },
+  "4-59895-imgLockKeyholeOpen": {
+    "path": "/assets/4-59895-imgLockKeyholeOpen.svg"
+  },
+  "4-60135-imgComparisonTrend": {
+    "path": "/assets/4-60135-imgComparisonTrend.png"
+  },
+  "4-60135-imgGraduationCap": {
+    "path": "/assets/4-60135-imgGraduationCap.svg"
+  },
+  "4-60135-imgLayoutDashboard": {
+    "path": "/assets/4-60135-imgLayoutDashboard.svg"
+  },
+  "4-60135-imgCalendarClock": {
+    "path": "/assets/4-60135-imgCalendarClock.svg"
+  },
+  "4-60135-imgFiles": {
+    "path": "/assets/4-60135-imgFiles.svg"
+  },
+  "4-60135-imgChartNoAxesCombined": {
+    "path": "/assets/4-60135-imgChartNoAxesCombined.svg"
+  },
+  "4-60135-imgCalendarCheck": {
+    "path": "/assets/4-60135-imgCalendarCheck.svg"
+  },
+  "4-60135-imgUserRound": {
+    "path": "/assets/4-60135-imgUserRound.svg"
+  },
+  "4-60135-imgBookOpen": {
+    "path": "/assets/4-60135-imgBookOpen.svg"
+  },
+  "4-60135-imgCircleHelp": {
+    "path": "/assets/4-60135-imgCircleHelp.svg"
+  },
+  "4-60135-imgChevronsUpDown": {
+    "path": "/assets/4-60135-imgChevronsUpDown.svg"
+  },
+  "4-60135-imgChevronRight": {
+    "path": "/assets/4-60135-imgChevronRight.svg"
+  },
+  "4-60135-imgSearch": {
+    "path": "/assets/4-60135-imgSearch.svg"
+  },
+  "4-60135-imgBell": {
+    "path": "/assets/4-60135-imgBell.svg"
+  },
+  "4-60135-imgDownload": {
+    "path": "/assets/4-60135-imgDownload.svg"
+  },
+  "4-60135-imgChartNoAxesCombined1": {
+    "path": "/assets/4-60135-imgChartNoAxesCombined1.svg"
+  },
+  "4-60135-imgAward": {
+    "path": "/assets/4-60135-imgAward.svg"
+  },
+  "4-60135-imgGraduationCap1": {
+    "path": "/assets/4-60135-imgGraduationCap1.svg"
+  },
+  "4-60135-imgCircleCheck": {
+    "path": "/assets/4-60135-imgCircleCheck.svg"
+  },
+  "4-60135-imgChevronDown": {
+    "path": "/assets/4-60135-imgChevronDown.svg"
+  },
+  "4-60135-imgMarker": {
+    "path": "/assets/4-60135-imgMarker.svg"
+  },
+  "4-60135-imgMarker1": {
+    "path": "/assets/4-60135-imgMarker1.svg"
+  },
+  "4-60135-imgAverageTrend": {
+    "path": "/assets/4-60135-imgAverageTrend.svg"
+  },
+  "4-60135-imgAverageArea": {
+    "path": "/assets/4-60135-imgAverageArea.svg"
+  },
+  "4-60135-imgTrendingUp": {
+    "path": "/assets/4-60135-imgTrendingUp.svg"
+  },
+  "4-60392-imgGraduationCap": {
+    "path": "/assets/4-60392-imgGraduationCap.svg"
+  },
+  "4-60392-imgLayoutDashboard": {
+    "path": "/assets/4-60392-imgLayoutDashboard.svg"
+  },
+  "4-60392-imgCalendarClock": {
+    "path": "/assets/4-60392-imgCalendarClock.svg"
+  },
+  "4-60392-imgFiles": {
+    "path": "/assets/4-60392-imgFiles.svg"
+  },
+  "4-60392-imgChartNoAxesCombined": {
+    "path": "/assets/4-60392-imgChartNoAxesCombined.svg"
+  },
+  "4-60392-imgCalendarCheck": {
+    "path": "/assets/4-60392-imgCalendarCheck.svg"
+  },
+  "4-60392-imgUserRound": {
+    "path": "/assets/4-60392-imgUserRound.svg"
+  },
+  "4-60392-imgBookOpen": {
+    "path": "/assets/4-60392-imgBookOpen.svg"
+  },
+  "4-60392-imgCircleHelp": {
+    "path": "/assets/4-60392-imgCircleHelp.svg"
+  },
+  "4-60392-imgChevronsUpDown": {
+    "path": "/assets/4-60392-imgChevronsUpDown.svg"
+  },
+  "4-60392-imgChevronRight": {
+    "path": "/assets/4-60392-imgChevronRight.svg"
+  },
+  "4-60392-imgSearch": {
+    "path": "/assets/4-60392-imgSearch.svg"
+  },
+  "4-60392-imgBell": {
+    "path": "/assets/4-60392-imgBell.svg"
+  },
+  "4-60392-imgDownload": {
+    "path": "/assets/4-60392-imgDownload.svg"
+  },
+  "4-60392-imgCalendarCheck1": {
+    "path": "/assets/4-60392-imgCalendarCheck1.svg"
+  },
+  "4-60392-imgBookOpen1": {
+    "path": "/assets/4-60392-imgBookOpen1.svg"
+  },
+  "4-60392-imgShieldCheck": {
+    "path": "/assets/4-60392-imgShieldCheck.svg"
+  },
+  "4-60392-imgTarget": {
+    "path": "/assets/4-60392-imgTarget.svg"
+  },
+  "4-60392-imgCheck": {
+    "path": "/assets/4-60392-imgCheck.svg"
+  },
+  "4-60392-imgX": {
+    "path": "/assets/4-60392-imgX.svg"
+  },
+  "4-60392-imgTriangleAlert": {
+    "path": "/assets/4-60392-imgTriangleAlert.svg"
+  },
+  "4-60618-imgGraduationCap": {
+    "path": "/assets/4-60618-imgGraduationCap.svg"
+  },
+  "4-60618-imgLayoutDashboard": {
+    "path": "/assets/4-60618-imgLayoutDashboard.svg"
+  },
+  "4-60618-imgCalendarClock": {
+    "path": "/assets/4-60618-imgCalendarClock.svg"
+  },
+  "4-60618-imgFiles": {
+    "path": "/assets/4-60618-imgFiles.svg"
+  },
+  "4-60618-imgChartNoAxesCombined": {
+    "path": "/assets/4-60618-imgChartNoAxesCombined.svg"
+  },
+  "4-60618-imgCalendarCheck": {
+    "path": "/assets/4-60618-imgCalendarCheck.svg"
+  },
+  "4-60618-imgUserRound": {
+    "path": "/assets/4-60618-imgUserRound.svg"
+  },
+  "4-60618-imgBookOpen": {
+    "path": "/assets/4-60618-imgBookOpen.svg"
+  },
+  "4-60618-imgCircleHelp": {
+    "path": "/assets/4-60618-imgCircleHelp.svg"
+  },
+  "4-60618-imgChevronsUpDown": {
+    "path": "/assets/4-60618-imgChevronsUpDown.svg"
+  },
+  "4-60618-imgChevronRight": {
+    "path": "/assets/4-60618-imgChevronRight.svg"
+  },
+  "4-60618-imgSearch": {
+    "path": "/assets/4-60618-imgSearch.svg"
+  },
+  "4-60618-imgBell": {
+    "path": "/assets/4-60618-imgBell.svg"
+  },
+  "4-60618-imgChevronDown": {
+    "path": "/assets/4-60618-imgChevronDown.svg"
+  },
+  "4-60618-imgCalendarDays": {
+    "path": "/assets/4-60618-imgCalendarDays.svg"
+  },
+  "4-60618-imgEllipsis": {
+    "path": "/assets/4-60618-imgEllipsis.svg"
+  },
+  "4-60618-imgCalendarDays1": {
+    "path": "/assets/4-60618-imgCalendarDays1.svg"
+  },
+  "4-60618-imgCalendarDays2": {
+    "path": "/assets/4-60618-imgCalendarDays2.svg"
+  },
+  "4-60618-imgCheck": {
+    "path": "/assets/4-60618-imgCheck.svg"
+  },
+  "4-60618-imgCircleCheck": {
+    "path": "/assets/4-60618-imgCircleCheck.svg"
+  },
+  "4-60618-imgShieldCheck": {
+    "path": "/assets/4-60618-imgShieldCheck.svg"
+  },
+  "4-60618-imgX": {
+    "path": "/assets/4-60618-imgX.svg"
+  },
+  "4-60618-imgCalendarDays3": {
+    "path": "/assets/4-60618-imgCalendarDays3.svg"
+  },
+  "4-60618-imgClock3": {
+    "path": "/assets/4-60618-imgClock3.svg"
+  },
+  "4-60618-imgBell1": {
+    "path": "/assets/4-60618-imgBell1.svg"
+  },
+  "4-60618-imgLockKeyhole": {
+    "path": "/assets/4-60618-imgLockKeyhole.svg"
+  },
+  "4-60618-imgPlus": {
+    "path": "/assets/4-60618-imgPlus.svg"
+  },
+  "4-61370-imgGraduationCap": {
+    "path": "/assets/4-61370-imgGraduationCap.svg"
+  },
+  "4-61370-imgLayoutDashboard": {
+    "path": "/assets/4-61370-imgLayoutDashboard.svg"
+  },
+  "4-61370-imgCalendarClock": {
+    "path": "/assets/4-61370-imgCalendarClock.svg"
+  },
+  "4-61370-imgCloudUpload": {
+    "path": "/assets/4-61370-imgCloudUpload.svg"
+  },
+  "4-61370-imgNotebookPen": {
+    "path": "/assets/4-61370-imgNotebookPen.svg"
+  },
+  "4-61370-imgCalendarCheck": {
+    "path": "/assets/4-61370-imgCalendarCheck.svg"
+  },
+  "4-61370-imgUsersRound": {
+    "path": "/assets/4-61370-imgUsersRound.svg"
+  },
+  "4-61370-imgBookOpen": {
+    "path": "/assets/4-61370-imgBookOpen.svg"
+  },
+  "4-61370-imgCircleHelp": {
+    "path": "/assets/4-61370-imgCircleHelp.svg"
+  },
+  "4-61370-imgChevronsUpDown": {
+    "path": "/assets/4-61370-imgChevronsUpDown.svg"
+  },
+  "4-61370-imgChevronRight": {
+    "path": "/assets/4-61370-imgChevronRight.svg"
+  },
+  "4-61370-imgSearch": {
+    "path": "/assets/4-61370-imgSearch.svg"
+  },
+  "4-61370-imgBell": {
+    "path": "/assets/4-61370-imgBell.svg"
+  },
+  "4-61370-imgCircleHelp1": {
+    "path": "/assets/4-61370-imgCircleHelp1.svg"
+  },
+  "4-61370-imgCloudUpload1": {
+    "path": "/assets/4-61370-imgCloudUpload1.svg"
+  },
+  "4-61370-imgFileCheck2": {
+    "path": "/assets/4-61370-imgFileCheck2.svg"
+  },
+  "4-61370-imgX": {
+    "path": "/assets/4-61370-imgX.svg"
+  },
+  "4-61370-imgChevronDown": {
+    "path": "/assets/4-61370-imgChevronDown.svg"
+  },
+  "4-61370-imgToggle": {
+    "path": "/assets/4-61370-imgToggle.svg"
+  },
+  "4-61370-imgToggle1": {
+    "path": "/assets/4-61370-imgToggle1.svg"
+  },
+  "4-61370-imgUpload": {
+    "path": "/assets/4-61370-imgUpload.svg"
+  },
+  "4-61370-imgFileText": {
+    "path": "/assets/4-61370-imgFileText.svg"
+  },
+  "4-61370-imgEllipsisVertical": {
+    "path": "/assets/4-61370-imgEllipsisVertical.svg"
+  },
+  "4-61370-imgShieldCheck": {
+    "path": "/assets/4-61370-imgShieldCheck.svg"
+  },
+  "4-61893-imgGraduationCap": {
+    "path": "/assets/4-61893-imgGraduationCap.svg"
+  },
+  "4-61893-imgLayoutDashboard": {
+    "path": "/assets/4-61893-imgLayoutDashboard.svg"
+  },
+  "4-61893-imgCalendarClock": {
+    "path": "/assets/4-61893-imgCalendarClock.svg"
+  },
+  "4-61893-imgCloudUpload": {
+    "path": "/assets/4-61893-imgCloudUpload.svg"
+  },
+  "4-61893-imgNotebookPen": {
+    "path": "/assets/4-61893-imgNotebookPen.svg"
+  },
+  "4-61893-imgCalendarCheck": {
+    "path": "/assets/4-61893-imgCalendarCheck.svg"
+  },
+  "4-61893-imgUsersRound": {
+    "path": "/assets/4-61893-imgUsersRound.svg"
+  },
+  "4-61893-imgBookOpen": {
+    "path": "/assets/4-61893-imgBookOpen.svg"
+  },
+  "4-61893-imgCircleHelp": {
+    "path": "/assets/4-61893-imgCircleHelp.svg"
+  },
+  "4-61893-imgChevronsUpDown": {
+    "path": "/assets/4-61893-imgChevronsUpDown.svg"
+  },
+  "4-61893-imgChevronRight": {
+    "path": "/assets/4-61893-imgChevronRight.svg"
+  },
+  "4-61893-imgSearch": {
+    "path": "/assets/4-61893-imgSearch.svg"
+  },
+  "4-61893-imgBell": {
+    "path": "/assets/4-61893-imgBell.svg"
+  },
+  "4-61893-imgDownload": {
+    "path": "/assets/4-61893-imgDownload.svg"
+  },
+  "4-61893-imgChevronDown": {
+    "path": "/assets/4-61893-imgChevronDown.svg"
+  },
+  "4-61893-imgCalendarDays": {
+    "path": "/assets/4-61893-imgCalendarDays.svg"
+  },
+  "4-61893-imgChevronLeft": {
+    "path": "/assets/4-61893-imgChevronLeft.svg"
+  },
+  "4-61893-imgChevronRight1": {
+    "path": "/assets/4-61893-imgChevronRight1.svg"
+  },
+  "4-61893-imgCheck": {
+    "path": "/assets/4-61893-imgCheck.svg"
+  },
+  "4-61893-imgTriangleAlert": {
+    "path": "/assets/4-61893-imgTriangleAlert.svg"
+  },
+  "4-62161-imgComparisonTrend": {
+    "path": "/assets/4-62161-imgComparisonTrend.png"
+  },
+  "4-62161-imgGraduationCap": {
+    "path": "/assets/4-62161-imgGraduationCap.svg"
+  },
+  "4-62161-imgLayoutDashboard": {
+    "path": "/assets/4-62161-imgLayoutDashboard.svg"
+  },
+  "4-62161-imgCalendarClock": {
+    "path": "/assets/4-62161-imgCalendarClock.svg"
+  },
+  "4-62161-imgCloudUpload": {
+    "path": "/assets/4-62161-imgCloudUpload.svg"
+  },
+  "4-62161-imgNotebookPen": {
+    "path": "/assets/4-62161-imgNotebookPen.svg"
+  },
+  "4-62161-imgCalendarCheck": {
+    "path": "/assets/4-62161-imgCalendarCheck.svg"
+  },
+  "4-62161-imgUsersRound": {
+    "path": "/assets/4-62161-imgUsersRound.svg"
+  },
+  "4-62161-imgBookOpen": {
+    "path": "/assets/4-62161-imgBookOpen.svg"
+  },
+  "4-62161-imgCircleHelp": {
+    "path": "/assets/4-62161-imgCircleHelp.svg"
+  },
+  "4-62161-imgChevronsUpDown": {
+    "path": "/assets/4-62161-imgChevronsUpDown.svg"
+  },
+  "4-62161-imgChevronRight": {
+    "path": "/assets/4-62161-imgChevronRight.svg"
+  },
+  "4-62161-imgSearch": {
+    "path": "/assets/4-62161-imgSearch.svg"
+  },
+  "4-62161-imgBell": {
+    "path": "/assets/4-62161-imgBell.svg"
+  },
+  "4-62161-imgChevronDown": {
+    "path": "/assets/4-62161-imgChevronDown.svg"
+  },
+  "4-62161-imgDownload": {
+    "path": "/assets/4-62161-imgDownload.svg"
+  },
+  "4-62161-imgChartNoAxesCombined": {
+    "path": "/assets/4-62161-imgChartNoAxesCombined.svg"
+  },
+  "4-62161-imgCalendarCheck1": {
+    "path": "/assets/4-62161-imgCalendarCheck1.svg"
+  },
+  "4-62161-imgAward": {
+    "path": "/assets/4-62161-imgAward.svg"
+  },
+  "4-62161-imgTriangleAlert": {
+    "path": "/assets/4-62161-imgTriangleAlert.svg"
+  },
+  "4-62161-imgMarker": {
+    "path": "/assets/4-62161-imgMarker.svg"
+  },
+  "4-62161-imgMarker1": {
+    "path": "/assets/4-62161-imgMarker1.svg"
+  },
+  "4-62161-imgAverageTrend": {
+    "path": "/assets/4-62161-imgAverageTrend.svg"
+  },
+  "4-62161-imgAverageArea": {
+    "path": "/assets/4-62161-imgAverageArea.svg"
+  },
+  "4-62161-imgChevronRight1": {
+    "path": "/assets/4-62161-imgChevronRight1.svg"
+  },
+  "4-62161-imgChevronLeft": {
+    "path": "/assets/4-62161-imgChevronLeft.svg"
+  },
+  "4-62161-imgChevronRight2": {
+    "path": "/assets/4-62161-imgChevronRight2.svg"
+  }
+}

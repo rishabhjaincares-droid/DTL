@@ -1,0 +1,1042 @@
+{
+  "student-imgComparisonTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/3e43ee80-c760-47d6-a7d0-b41962379580.png",
+    "path": "/assets/student-imgComparisonTrend.png"
+  },
+  "student-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/cf2833c2-954b-423a-97d7-d74fcb4415f2.svg",
+    "path": "/assets/student-imgGraduationCap.svg"
+  },
+  "student-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/c70d58c0-12c1-4c04-9cc3-dca5bb44d808.svg",
+    "path": "/assets/student-imgLayoutDashboard.svg"
+  },
+  "student-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/4f2bcdef-f6c3-46f9-b152-816774a3730d.svg",
+    "path": "/assets/student-imgCalendarClock.svg"
+  },
+  "student-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/bfc35071-42ef-43dc-9e98-510201584198.svg",
+    "path": "/assets/student-imgFiles.svg"
+  },
+  "student-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/d85b6218-ac78-42ba-bf0d-f67d099e6e97.svg",
+    "path": "/assets/student-imgChartNoAxesCombined.svg"
+  },
+  "student-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/c07afac0-18b0-4aef-ba6b-4ad0027d32fe.svg",
+    "path": "/assets/student-imgCalendarCheck.svg"
+  },
+  "student-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/08b75def-40b9-401b-b9ed-29688397a210.svg",
+    "path": "/assets/student-imgUserRound.svg"
+  },
+  "student-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/7d772cf1-cce3-407e-896e-303ded8ab5ca.svg",
+    "path": "/assets/student-imgBookOpen.svg"
+  },
+  "student-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/10e6ff60-12d7-478d-ace6-645b8ea7b5c2.svg",
+    "path": "/assets/student-imgCircleHelp.svg"
+  },
+  "student-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/82f38f62-6223-49b9-9fa9-779b004bac6f.svg",
+    "path": "/assets/student-imgChevronsUpDown.svg"
+  },
+  "student-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/c7eb2a57-03a9-46ea-b1a5-9703b0f0eca1.svg",
+    "path": "/assets/student-imgChevronRight.svg"
+  },
+  "student-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/4e06e83b-f3ac-4fa6-91cb-aba0366482bf.svg",
+    "path": "/assets/student-imgSearch.svg"
+  },
+  "student-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/4853d044-26b0-44b5-b50f-f8b2c6471024.svg",
+    "path": "/assets/student-imgBell.svg"
+  },
+  "student-imgCalendarDays": {
+    "url": "https://www.figma.com/api/mcp/asset/dbd9c073-6a5f-48f3-aa63-286b6ca8fc81.svg",
+    "path": "/assets/student-imgCalendarDays.svg"
+  },
+  "student-imgCalendarCheck1": {
+    "url": "https://www.figma.com/api/mcp/asset/a2254153-0177-4316-aa23-26a482b002a1.svg",
+    "path": "/assets/student-imgCalendarCheck1.svg"
+  },
+  "student-imgChartNoAxesCombined1": {
+    "url": "https://www.figma.com/api/mcp/asset/9d54cbbf-681d-4810-b5a0-ccc4f556960e.svg",
+    "path": "/assets/student-imgChartNoAxesCombined1.svg"
+  },
+  "student-imgClock3": {
+    "url": "https://www.figma.com/api/mcp/asset/fad70b77-c52c-481e-9f0c-c2a727a5b3b2.svg",
+    "path": "/assets/student-imgClock3.svg"
+  },
+  "student-imgFiles1": {
+    "url": "https://www.figma.com/api/mcp/asset/df9ed9fe-f812-4e15-8b5a-644fcf930c02.svg",
+    "path": "/assets/student-imgFiles1.svg"
+  },
+  "student-imgCircleCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/525aec0f-b12f-4146-8468-90580e05adcc.svg",
+    "path": "/assets/student-imgCircleCheck.svg"
+  },
+  "student-imgMarker": {
+    "url": "https://www.figma.com/api/mcp/asset/f00ad356-e194-4c00-9678-8b47d625aaa3.svg",
+    "path": "/assets/student-imgMarker.svg"
+  },
+  "student-imgMarker1": {
+    "url": "https://www.figma.com/api/mcp/asset/d0293e2a-0c53-429d-89e6-e2fcd62e9c5e.svg",
+    "path": "/assets/student-imgMarker1.svg"
+  },
+  "student-imgAverageTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/a0f233cc-1972-4da9-8907-57ec739d0a69.svg",
+    "path": "/assets/student-imgAverageTrend.svg"
+  },
+  "student-imgAverageArea": {
+    "url": "https://www.figma.com/api/mcp/asset/00b6c305-504f-4fbe-abbc-16eb666c731d.svg",
+    "path": "/assets/student-imgAverageArea.svg"
+  },
+  "4-60933-imgComparisonTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/c03d7420-6899-4fd3-9fc2-3605a9848be1.png",
+    "path": "/assets/4-60933-imgComparisonTrend.png"
+  },
+  "4-60933-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/e6c5e820-1389-41ae-acc8-01f48729641e.svg",
+    "path": "/assets/4-60933-imgGraduationCap.svg"
+  },
+  "4-60933-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/0908d17e-2a9e-4d9e-95f4-c47179ab2227.svg",
+    "path": "/assets/4-60933-imgLayoutDashboard.svg"
+  },
+  "4-60933-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/c2bc85cc-6dd4-4282-a0f9-ff7e5fab3991.svg",
+    "path": "/assets/4-60933-imgCalendarClock.svg"
+  },
+  "4-60933-imgCloudUpload": {
+    "url": "https://www.figma.com/api/mcp/asset/d54fb12b-9b1d-4b18-b114-d6f202437cba.svg",
+    "path": "/assets/4-60933-imgCloudUpload.svg"
+  },
+  "4-60933-imgNotebookPen": {
+    "url": "https://www.figma.com/api/mcp/asset/27394468-6271-45e5-a3a4-c222ddaeacd2.svg",
+    "path": "/assets/4-60933-imgNotebookPen.svg"
+  },
+  "4-60933-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/eaaa9def-ba57-4562-be57-9ae40c808bba.svg",
+    "path": "/assets/4-60933-imgCalendarCheck.svg"
+  },
+  "4-60933-imgUsersRound": {
+    "url": "https://www.figma.com/api/mcp/asset/e18fcd02-d3b1-4d0c-82bc-8f6d0f4d190b.svg",
+    "path": "/assets/4-60933-imgUsersRound.svg"
+  },
+  "4-60933-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/722113c3-82cc-4874-945d-ecd360afd8d1.svg",
+    "path": "/assets/4-60933-imgBookOpen.svg"
+  },
+  "4-60933-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/9c653d1b-4d27-473c-85c4-f2c7ad0a8fec.svg",
+    "path": "/assets/4-60933-imgCircleHelp.svg"
+  },
+  "4-60933-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/6f170138-8d8f-4859-990a-cda9eec8f883.svg",
+    "path": "/assets/4-60933-imgChevronsUpDown.svg"
+  },
+  "4-60933-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/0e64f50c-058e-4990-a04c-e9966aa6d34f.svg",
+    "path": "/assets/4-60933-imgChevronRight.svg"
+  },
+  "4-60933-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/2b9b1961-606f-49f4-832f-5913d129364e.svg",
+    "path": "/assets/4-60933-imgSearch.svg"
+  },
+  "4-60933-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/a78930e4-083d-43f2-b53c-46de84d46e2c.svg",
+    "path": "/assets/4-60933-imgBell.svg"
+  },
+  "4-60933-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/a259a1da-7c5a-4618-a4a6-05597b6e0eea.svg",
+    "path": "/assets/4-60933-imgChevronDown.svg"
+  },
+  "4-60933-imgUsersRound1": {
+    "url": "https://www.figma.com/api/mcp/asset/76d68e72-f3e9-43d5-a58b-1070c7a9a477.svg",
+    "path": "/assets/4-60933-imgUsersRound1.svg"
+  },
+  "4-60933-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/ca639596-3997-471a-a056-1e699e6ce31e.svg",
+    "path": "/assets/4-60933-imgChartNoAxesCombined.svg"
+  },
+  "4-60933-imgCalendarCheck1": {
+    "url": "https://www.figma.com/api/mcp/asset/5783d3c7-6b4e-4230-9f46-0ae824ec362c.svg",
+    "path": "/assets/4-60933-imgCalendarCheck1.svg"
+  },
+  "4-60933-imgNotebookPen1": {
+    "url": "https://www.figma.com/api/mcp/asset/d0cdccb9-f340-498b-b0cd-91e7097eb3f1.svg",
+    "path": "/assets/4-60933-imgNotebookPen1.svg"
+  },
+  "4-60933-imgMarker": {
+    "url": "https://www.figma.com/api/mcp/asset/01082a53-92d0-4549-bd79-324b032f5472.svg",
+    "path": "/assets/4-60933-imgMarker.svg"
+  },
+  "4-60933-imgMarker1": {
+    "url": "https://www.figma.com/api/mcp/asset/c47fb27d-0406-4f97-ab43-57750db311d6.svg",
+    "path": "/assets/4-60933-imgMarker1.svg"
+  },
+  "4-60933-imgAverageTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/2a3f9d07-9e03-41c5-8caf-1b8e62067827.svg",
+    "path": "/assets/4-60933-imgAverageTrend.svg"
+  },
+  "4-60933-imgAverageArea": {
+    "url": "https://www.figma.com/api/mcp/asset/1e68df9e-ee08-4d96-9e88-21f2b3dfa1f5.svg",
+    "path": "/assets/4-60933-imgAverageArea.svg"
+  },
+  "4-60933-imgTrendingUp": {
+    "url": "https://www.figma.com/api/mcp/asset/2d129842-27f4-45b0-a90c-ebcfcfeedb2b.svg",
+    "path": "/assets/4-60933-imgTrendingUp.svg"
+  },
+  "4-60933-imgNotebookPen2": {
+    "url": "https://www.figma.com/api/mcp/asset/a96bcb12-3994-4865-b008-c6b29c783bd9.svg",
+    "path": "/assets/4-60933-imgNotebookPen2.svg"
+  },
+  "4-60933-imgFileCheck2": {
+    "url": "https://www.figma.com/api/mcp/asset/dbf03dd2-2b72-4a37-95ba-289224c9fdfd.svg",
+    "path": "/assets/4-60933-imgFileCheck2.svg"
+  },
+  "4-60933-imgTriangleAlert": {
+    "url": "https://www.figma.com/api/mcp/asset/478b6fc2-1f54-4359-a8c7-0b7a327f4eab.svg",
+    "path": "/assets/4-60933-imgTriangleAlert.svg"
+  },
+  "4-59423-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/020cad3a-f72b-4843-9763-9b60ea5bb137.svg",
+    "path": "/assets/4-59423-imgGraduationCap.svg"
+  },
+  "4-59423-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/35d4de6f-5628-4b60-86f9-eef636980342.svg",
+    "path": "/assets/4-59423-imgLayoutDashboard.svg"
+  },
+  "4-59423-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/854d29ad-5d82-4482-9e97-3efdc18cea42.svg",
+    "path": "/assets/4-59423-imgCalendarClock.svg"
+  },
+  "4-59423-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/1d15f376-7659-400c-8e8b-1db1371351ca.svg",
+    "path": "/assets/4-59423-imgFiles.svg"
+  },
+  "4-59423-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/d9074fc0-7d79-4018-9bff-c7448a95ce1f.svg",
+    "path": "/assets/4-59423-imgChartNoAxesCombined.svg"
+  },
+  "4-59423-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/2395cbb2-b40a-42e0-802c-50e54d52b0f0.svg",
+    "path": "/assets/4-59423-imgCalendarCheck.svg"
+  },
+  "4-59423-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/9ed81bf5-a021-4e78-aead-9dc605b2b567.svg",
+    "path": "/assets/4-59423-imgUserRound.svg"
+  },
+  "4-59423-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/1fa53239-c5f0-458d-ae2d-29cb921107f2.svg",
+    "path": "/assets/4-59423-imgBookOpen.svg"
+  },
+  "4-59423-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/499ff1ac-2bcd-4d21-b947-06614aa6e27a.svg",
+    "path": "/assets/4-59423-imgCircleHelp.svg"
+  },
+  "4-59423-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/fe01e910-67bc-411a-bcee-18d0e9eecef4.svg",
+    "path": "/assets/4-59423-imgChevronsUpDown.svg"
+  },
+  "4-59423-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/c0a18a62-4e89-4d52-9fb0-2c4668b340cf.svg",
+    "path": "/assets/4-59423-imgChevronRight.svg"
+  },
+  "4-59423-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/4b35b414-fc1e-4e34-b39c-ee33aad25750.svg",
+    "path": "/assets/4-59423-imgSearch.svg"
+  },
+  "4-59423-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/bc1b534e-7572-4b58-a8b8-13ed904a7444.svg",
+    "path": "/assets/4-59423-imgBell.svg"
+  },
+  "4-59423-imgSparkles": {
+    "url": "https://www.figma.com/api/mcp/asset/3f5644f1-28a8-4a68-8cce-f022a0ec6921.svg",
+    "path": "/assets/4-59423-imgSparkles.svg"
+  },
+  "4-59423-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/9920d1df-5604-4252-a851-4f4a646a03fd.svg",
+    "path": "/assets/4-59423-imgChevronDown.svg"
+  },
+  "4-59423-imgCalendarDays": {
+    "url": "https://www.figma.com/api/mcp/asset/e6ea53d9-d708-41ff-a55a-e2c95002b888.svg",
+    "path": "/assets/4-59423-imgCalendarDays.svg"
+  },
+  "4-59423-imgEllipsis": {
+    "url": "https://www.figma.com/api/mcp/asset/09ede7f0-c0dd-4860-b7e2-28d449a69aa7.svg",
+    "path": "/assets/4-59423-imgEllipsis.svg"
+  },
+  "4-59423-imgCalendarDays1": {
+    "url": "https://www.figma.com/api/mcp/asset/c14ae22e-593b-4239-8147-17b3158258cd.svg",
+    "path": "/assets/4-59423-imgCalendarDays1.svg"
+  },
+  "4-59423-imgCalendarDays2": {
+    "url": "https://www.figma.com/api/mcp/asset/e9fd4294-3502-463a-9186-9d60c9abfc18.svg",
+    "path": "/assets/4-59423-imgCalendarDays2.svg"
+  },
+  "4-59423-imgCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/e7805bb7-2ac0-4c71-9e84-934a325b3935.svg",
+    "path": "/assets/4-59423-imgCheck.svg"
+  },
+  "4-59423-imgCircleCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/ad0684fa-94f9-4b28-b6b7-abea8f4f9b62.svg",
+    "path": "/assets/4-59423-imgCircleCheck.svg"
+  },
+  "4-59423-imgShieldCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/29719ade-1889-4c86-8c50-f5a56375c20f.svg",
+    "path": "/assets/4-59423-imgShieldCheck.svg"
+  },
+  "4-59423-imgSparkles1": {
+    "url": "https://www.figma.com/api/mcp/asset/f6fcb875-70a0-4f2f-b5c1-e8f652b59392.svg",
+    "path": "/assets/4-59423-imgSparkles1.svg"
+  },
+  "4-59423-imgClock": {
+    "url": "https://www.figma.com/api/mcp/asset/d5b36d22-300f-4672-86e5-cf3b69949493.svg",
+    "path": "/assets/4-59423-imgClock.svg"
+  },
+  "4-59678-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/6b55d275-33ff-4c2f-9707-df321186a189.svg",
+    "path": "/assets/4-59678-imgGraduationCap.svg"
+  },
+  "4-59678-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/68ab15b3-068c-4e37-a042-51853504c290.svg",
+    "path": "/assets/4-59678-imgLayoutDashboard.svg"
+  },
+  "4-59678-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/6e8b04d2-9746-40b1-bfd8-9809f000323b.svg",
+    "path": "/assets/4-59678-imgCalendarClock.svg"
+  },
+  "4-59678-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/e69bd2e8-0762-4eb5-8f48-469ec8b886db.svg",
+    "path": "/assets/4-59678-imgFiles.svg"
+  },
+  "4-59678-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/4bc7d65f-62b6-4f41-b141-4d30cd333a43.svg",
+    "path": "/assets/4-59678-imgChartNoAxesCombined.svg"
+  },
+  "4-59678-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/6b3796c2-17f7-4bcf-8c39-25af40f050d1.svg",
+    "path": "/assets/4-59678-imgCalendarCheck.svg"
+  },
+  "4-59678-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/b7f5b099-942c-4caf-adc8-a0744dc336fa.svg",
+    "path": "/assets/4-59678-imgUserRound.svg"
+  },
+  "4-59678-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/25f1120c-79f3-4a55-8a16-07e81cf55800.svg",
+    "path": "/assets/4-59678-imgBookOpen.svg"
+  },
+  "4-59678-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/81b827f8-1f64-4990-90f7-d7c25420a806.svg",
+    "path": "/assets/4-59678-imgCircleHelp.svg"
+  },
+  "4-59678-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/3bd954ab-3bcc-4d40-8eb5-b8512778026f.svg",
+    "path": "/assets/4-59678-imgChevronsUpDown.svg"
+  },
+  "4-59678-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/b7ff7a85-2921-4f7a-8361-60ededdd3e6f.svg",
+    "path": "/assets/4-59678-imgChevronRight.svg"
+  },
+  "4-59678-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/610383d8-6a55-48a9-bfb0-4734fb5dfe90.svg",
+    "path": "/assets/4-59678-imgSearch.svg"
+  },
+  "4-59678-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/430a6401-5d6f-4bad-a9d3-6fc1d44be05b.svg",
+    "path": "/assets/4-59678-imgBell.svg"
+  },
+  "4-59678-imgHistory": {
+    "url": "https://www.figma.com/api/mcp/asset/911d3487-be2e-4d7e-8b3a-dd208b4c8e35.svg",
+    "path": "/assets/4-59678-imgHistory.svg"
+  },
+  "4-59678-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/bf187ddd-d808-4367-8c82-1cef6a077dbd.svg",
+    "path": "/assets/4-59678-imgChevronDown.svg"
+  },
+  "4-59678-imgEye": {
+    "url": "https://www.figma.com/api/mcp/asset/886f637e-8c88-428b-9998-d2c81861c868.svg",
+    "path": "/assets/4-59678-imgEye.svg"
+  },
+  "4-59678-imgDownload": {
+    "url": "https://www.figma.com/api/mcp/asset/60abb8ee-9806-435f-af90-f7dfe0900c5e.svg",
+    "path": "/assets/4-59678-imgDownload.svg"
+  },
+  "4-59678-imgFileText": {
+    "url": "https://www.figma.com/api/mcp/asset/ab8f60a6-3df1-4ad3-800b-18f0cb9a6d14.svg",
+    "path": "/assets/4-59678-imgFileText.svg"
+  },
+  "4-59678-imgLockKeyhole": {
+    "url": "https://www.figma.com/api/mcp/asset/f1a42122-0885-41b6-aa9c-960d114f105c.svg",
+    "path": "/assets/4-59678-imgLockKeyhole.svg"
+  },
+  "4-59678-imgArrowRight": {
+    "url": "https://www.figma.com/api/mcp/asset/00becc54-2189-4003-8295-14453d4089aa.svg",
+    "path": "/assets/4-59678-imgArrowRight.svg"
+  },
+  "4-59678-imgArrowRight1": {
+    "url": "https://www.figma.com/api/mcp/asset/c93494cd-5eda-47ba-9f3a-9c005d688a5d.svg",
+    "path": "/assets/4-59678-imgArrowRight1.svg"
+  },
+  "4-59895-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/d7198846-7491-4d2a-a09f-186b1a9ea1a3.svg",
+    "path": "/assets/4-59895-imgGraduationCap.svg"
+  },
+  "4-59895-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/60ef2b79-1173-4de5-bb68-2eacc7c3dba1.svg",
+    "path": "/assets/4-59895-imgLayoutDashboard.svg"
+  },
+  "4-59895-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/c39d7957-e3c1-43b5-8bbc-a1f7ce070ded.svg",
+    "path": "/assets/4-59895-imgCalendarClock.svg"
+  },
+  "4-59895-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/d67eaef4-66db-470b-9c0a-946360610153.svg",
+    "path": "/assets/4-59895-imgFiles.svg"
+  },
+  "4-59895-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/e228a7d1-3d3e-4f0b-abb4-26cb7c2670dd.svg",
+    "path": "/assets/4-59895-imgChartNoAxesCombined.svg"
+  },
+  "4-59895-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/5b39ec5f-fae0-4ee5-8655-9f4478650227.svg",
+    "path": "/assets/4-59895-imgCalendarCheck.svg"
+  },
+  "4-59895-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/bee12402-e6f3-4c77-a3f3-8f02705c91fb.svg",
+    "path": "/assets/4-59895-imgUserRound.svg"
+  },
+  "4-59895-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/fd83dd28-5f84-429b-a2b7-3c969af50f3e.svg",
+    "path": "/assets/4-59895-imgBookOpen.svg"
+  },
+  "4-59895-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/ccc9ee68-0eed-4e6c-b902-ebfb36592e11.svg",
+    "path": "/assets/4-59895-imgCircleHelp.svg"
+  },
+  "4-59895-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/49dbbdeb-1a30-4db9-ac2d-eba812b59ef7.svg",
+    "path": "/assets/4-59895-imgChevronsUpDown.svg"
+  },
+  "4-59895-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/ad2d5bb5-2fe6-478a-ab6b-b647d29143d0.svg",
+    "path": "/assets/4-59895-imgChevronRight.svg"
+  },
+  "4-59895-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/46322381-40fb-49ea-821a-754f4ededd18.svg",
+    "path": "/assets/4-59895-imgSearch.svg"
+  },
+  "4-59895-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/63927253-1d08-4242-b8c9-6a2b3c5d7e4f.svg",
+    "path": "/assets/4-59895-imgBell.svg"
+  },
+  "4-59895-imgArrowLeft": {
+    "url": "https://www.figma.com/api/mcp/asset/fcdcdbcc-7675-44ce-8a7a-35208d68bc55.svg",
+    "path": "/assets/4-59895-imgArrowLeft.svg"
+  },
+  "4-59895-imgExternalLink": {
+    "url": "https://www.figma.com/api/mcp/asset/e9af7211-0bcc-4df3-b404-9788c8672a1a.svg",
+    "path": "/assets/4-59895-imgExternalLink.svg"
+  },
+  "4-59895-imgChevronsUpDown1": {
+    "url": "https://www.figma.com/api/mcp/asset/f38db755-cc20-4c2d-ac2c-1bb3de8abd0e.svg",
+    "path": "/assets/4-59895-imgChevronsUpDown1.svg"
+  },
+  "4-59895-imgChevronsUpDown2": {
+    "url": "https://www.figma.com/api/mcp/asset/1ff04acf-94db-4570-9c13-72f71c9fd118.svg",
+    "path": "/assets/4-59895-imgChevronsUpDown2.svg"
+  },
+  "4-59895-imgCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/9b4ac9b8-ea8f-41ce-b3c2-dda66285a73f.svg",
+    "path": "/assets/4-59895-imgCheck.svg"
+  },
+  "4-59895-imgSparkles": {
+    "url": "https://www.figma.com/api/mcp/asset/a6423aff-d072-4522-b859-85b14db291a0.svg",
+    "path": "/assets/4-59895-imgSparkles.svg"
+  },
+  "4-59895-imgLockKeyholeOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/84669e40-3b85-4056-9960-e1ba37638c56.svg",
+    "path": "/assets/4-59895-imgLockKeyholeOpen.svg"
+  },
+  "4-60135-imgComparisonTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/b21b8ef5-13dd-4327-af50-5f52361cd842.png",
+    "path": "/assets/4-60135-imgComparisonTrend.png"
+  },
+  "4-60135-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/106cd358-955b-41aa-b420-126b82493150.svg",
+    "path": "/assets/4-60135-imgGraduationCap.svg"
+  },
+  "4-60135-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/fc211fd7-3489-4363-96c1-20cb0b5a193e.svg",
+    "path": "/assets/4-60135-imgLayoutDashboard.svg"
+  },
+  "4-60135-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/25e006bd-93e5-4b98-a7d2-79cd51757a7d.svg",
+    "path": "/assets/4-60135-imgCalendarClock.svg"
+  },
+  "4-60135-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/cd5d5ae1-064a-4725-ada7-4f2ed11a8302.svg",
+    "path": "/assets/4-60135-imgFiles.svg"
+  },
+  "4-60135-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/eebcacc9-d565-41b5-81b9-4dd05db62175.svg",
+    "path": "/assets/4-60135-imgChartNoAxesCombined.svg"
+  },
+  "4-60135-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/54240b6c-d788-44ce-b579-ae97a0ec9a5d.svg",
+    "path": "/assets/4-60135-imgCalendarCheck.svg"
+  },
+  "4-60135-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/11441251-5f44-4582-915c-435ccca70a47.svg",
+    "path": "/assets/4-60135-imgUserRound.svg"
+  },
+  "4-60135-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/a015ac32-66b4-4764-856f-f9b815854c08.svg",
+    "path": "/assets/4-60135-imgBookOpen.svg"
+  },
+  "4-60135-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/9c310ff4-3f49-4bc2-b26f-e0266a3287f4.svg",
+    "path": "/assets/4-60135-imgCircleHelp.svg"
+  },
+  "4-60135-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/60b120b9-f21c-4791-86ff-3ee50ef89932.svg",
+    "path": "/assets/4-60135-imgChevronsUpDown.svg"
+  },
+  "4-60135-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/b139bace-4c6f-42cb-9b51-7ab429e12f27.svg",
+    "path": "/assets/4-60135-imgChevronRight.svg"
+  },
+  "4-60135-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/43503441-03d2-4f81-a019-9c03f25c9aae.svg",
+    "path": "/assets/4-60135-imgSearch.svg"
+  },
+  "4-60135-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/18e41124-276b-4a09-a99c-e7cc2b8ff231.svg",
+    "path": "/assets/4-60135-imgBell.svg"
+  },
+  "4-60135-imgDownload": {
+    "url": "https://www.figma.com/api/mcp/asset/e52f7e13-5a25-4136-b84e-ec9d1c35770a.svg",
+    "path": "/assets/4-60135-imgDownload.svg"
+  },
+  "4-60135-imgChartNoAxesCombined1": {
+    "url": "https://www.figma.com/api/mcp/asset/ee0961cd-9118-40b3-aa5d-3d21f361ed6e.svg",
+    "path": "/assets/4-60135-imgChartNoAxesCombined1.svg"
+  },
+  "4-60135-imgAward": {
+    "url": "https://www.figma.com/api/mcp/asset/c5eb3eed-742e-4f0c-8373-9748cf703734.svg",
+    "path": "/assets/4-60135-imgAward.svg"
+  },
+  "4-60135-imgGraduationCap1": {
+    "url": "https://www.figma.com/api/mcp/asset/a7a625ed-0561-4d7f-839c-86e856c2df28.svg",
+    "path": "/assets/4-60135-imgGraduationCap1.svg"
+  },
+  "4-60135-imgCircleCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/9d30f4e2-ad74-484d-883f-1cffeda9d186.svg",
+    "path": "/assets/4-60135-imgCircleCheck.svg"
+  },
+  "4-60135-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/c3b3b57a-5a56-41a8-bb6e-1c02c62c2db7.svg",
+    "path": "/assets/4-60135-imgChevronDown.svg"
+  },
+  "4-60135-imgMarker": {
+    "url": "https://www.figma.com/api/mcp/asset/b72d8a21-a4b3-4cfe-8ddb-f5cda763d248.svg",
+    "path": "/assets/4-60135-imgMarker.svg"
+  },
+  "4-60135-imgMarker1": {
+    "url": "https://www.figma.com/api/mcp/asset/7d5ab6d9-68e3-4cb9-bd53-835ca43b6651.svg",
+    "path": "/assets/4-60135-imgMarker1.svg"
+  },
+  "4-60135-imgAverageTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/3d1c9a3f-bf9e-4978-88e4-7ece8cdc4fd5.svg",
+    "path": "/assets/4-60135-imgAverageTrend.svg"
+  },
+  "4-60135-imgAverageArea": {
+    "url": "https://www.figma.com/api/mcp/asset/d483b2e9-1d45-4a0d-b8bd-261ee6377cbe.svg",
+    "path": "/assets/4-60135-imgAverageArea.svg"
+  },
+  "4-60135-imgTrendingUp": {
+    "url": "https://www.figma.com/api/mcp/asset/4d32aea0-8500-4d02-a48b-1ec82d87e5ae.svg",
+    "path": "/assets/4-60135-imgTrendingUp.svg"
+  },
+  "4-60392-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/5128ac03-618a-4eab-bed0-5fae55f94083.svg",
+    "path": "/assets/4-60392-imgGraduationCap.svg"
+  },
+  "4-60392-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/bc167f76-3bea-4bfd-a108-97963fceb468.svg",
+    "path": "/assets/4-60392-imgLayoutDashboard.svg"
+  },
+  "4-60392-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/599f3bd9-caab-48ad-81a0-42b5b15ba4ea.svg",
+    "path": "/assets/4-60392-imgCalendarClock.svg"
+  },
+  "4-60392-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/02e571c5-e930-45c1-af00-591a7f6b43c9.svg",
+    "path": "/assets/4-60392-imgFiles.svg"
+  },
+  "4-60392-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/5ac40f32-0b21-4d33-9933-f39e28cf22d4.svg",
+    "path": "/assets/4-60392-imgChartNoAxesCombined.svg"
+  },
+  "4-60392-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/92dfaa6b-0f0b-4eff-927f-c3a18d9eb4da.svg",
+    "path": "/assets/4-60392-imgCalendarCheck.svg"
+  },
+  "4-60392-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/ef40b86d-e24a-4574-9fe5-8ea8ba853c52.svg",
+    "path": "/assets/4-60392-imgUserRound.svg"
+  },
+  "4-60392-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/297179de-4ef2-4a8e-b9d6-22c446149568.svg",
+    "path": "/assets/4-60392-imgBookOpen.svg"
+  },
+  "4-60392-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/43f27565-7002-4c27-96ae-1de5715c6cfb.svg",
+    "path": "/assets/4-60392-imgCircleHelp.svg"
+  },
+  "4-60392-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/6e880995-f582-4426-af16-14af317b10f0.svg",
+    "path": "/assets/4-60392-imgChevronsUpDown.svg"
+  },
+  "4-60392-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/7be87862-ae44-42f1-931d-1b2c2febb8d5.svg",
+    "path": "/assets/4-60392-imgChevronRight.svg"
+  },
+  "4-60392-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/913f8bb0-1e42-498b-85e7-9a50927cc401.svg",
+    "path": "/assets/4-60392-imgSearch.svg"
+  },
+  "4-60392-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/ce260226-1de4-42cf-b681-99905175d650.svg",
+    "path": "/assets/4-60392-imgBell.svg"
+  },
+  "4-60392-imgDownload": {
+    "url": "https://www.figma.com/api/mcp/asset/b76f8f6b-ff83-4d27-ba36-f25f34cc0162.svg",
+    "path": "/assets/4-60392-imgDownload.svg"
+  },
+  "4-60392-imgCalendarCheck1": {
+    "url": "https://www.figma.com/api/mcp/asset/3dedfabf-5e2f-4ac7-b7c6-dd8db084824a.svg",
+    "path": "/assets/4-60392-imgCalendarCheck1.svg"
+  },
+  "4-60392-imgBookOpen1": {
+    "url": "https://www.figma.com/api/mcp/asset/2716a476-d9a3-4992-b0f7-8c0823e39903.svg",
+    "path": "/assets/4-60392-imgBookOpen1.svg"
+  },
+  "4-60392-imgShieldCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/ff88704f-50c2-432f-a513-b1a7c0623596.svg",
+    "path": "/assets/4-60392-imgShieldCheck.svg"
+  },
+  "4-60392-imgTarget": {
+    "url": "https://www.figma.com/api/mcp/asset/2ca36200-10af-4d0f-b9c1-cf4e33c0e0f0.svg",
+    "path": "/assets/4-60392-imgTarget.svg"
+  },
+  "4-60392-imgCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/b5518810-3419-4488-8569-cdf985dff315.svg",
+    "path": "/assets/4-60392-imgCheck.svg"
+  },
+  "4-60392-imgX": {
+    "url": "https://www.figma.com/api/mcp/asset/d0e354e2-ac87-4c5e-9487-fe936a55f480.svg",
+    "path": "/assets/4-60392-imgX.svg"
+  },
+  "4-60392-imgTriangleAlert": {
+    "url": "https://www.figma.com/api/mcp/asset/86e3ef70-e579-4564-a9e0-b1f9558b8e0b.svg",
+    "path": "/assets/4-60392-imgTriangleAlert.svg"
+  },
+  "4-60618-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/36e33bfa-1aa0-4cf7-a14e-cf738a22ebc9.svg",
+    "path": "/assets/4-60618-imgGraduationCap.svg"
+  },
+  "4-60618-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/d304323f-2dd3-4d5e-a07d-c234e34be718.svg",
+    "path": "/assets/4-60618-imgLayoutDashboard.svg"
+  },
+  "4-60618-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/30648ef4-42b8-4546-932c-aa3529c07674.svg",
+    "path": "/assets/4-60618-imgCalendarClock.svg"
+  },
+  "4-60618-imgFiles": {
+    "url": "https://www.figma.com/api/mcp/asset/9638b354-6608-4f9d-ba76-8021cc0c1009.svg",
+    "path": "/assets/4-60618-imgFiles.svg"
+  },
+  "4-60618-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/2360d9e7-a3e2-4882-a058-0c66f6d8d9f8.svg",
+    "path": "/assets/4-60618-imgChartNoAxesCombined.svg"
+  },
+  "4-60618-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/e6635f5f-bc10-41f3-8e56-2833c8783011.svg",
+    "path": "/assets/4-60618-imgCalendarCheck.svg"
+  },
+  "4-60618-imgUserRound": {
+    "url": "https://www.figma.com/api/mcp/asset/75875b3b-dfbf-4fac-a1b2-595433cacc97.svg",
+    "path": "/assets/4-60618-imgUserRound.svg"
+  },
+  "4-60618-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/61cc009f-b79a-4235-b32e-04575b7cd2fe.svg",
+    "path": "/assets/4-60618-imgBookOpen.svg"
+  },
+  "4-60618-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/96276610-a39d-4a6c-be89-35e225dc1de6.svg",
+    "path": "/assets/4-60618-imgCircleHelp.svg"
+  },
+  "4-60618-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/d993a0e2-bc15-4f61-a820-bfe53ed33f83.svg",
+    "path": "/assets/4-60618-imgChevronsUpDown.svg"
+  },
+  "4-60618-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/b8b3991b-ebe3-4379-9262-13d7ff760681.svg",
+    "path": "/assets/4-60618-imgChevronRight.svg"
+  },
+  "4-60618-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/d51a26bf-c9dc-42e0-ba51-c1e8107c1992.svg",
+    "path": "/assets/4-60618-imgSearch.svg"
+  },
+  "4-60618-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/9e2d9163-0131-46be-b1f3-d45fc869a0a1.svg",
+    "path": "/assets/4-60618-imgBell.svg"
+  },
+  "4-60618-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/b2fe6116-ec96-41bd-a879-7a2295e11042.svg",
+    "path": "/assets/4-60618-imgChevronDown.svg"
+  },
+  "4-60618-imgCalendarDays": {
+    "url": "https://www.figma.com/api/mcp/asset/eaa89642-1b5d-47e7-82aa-d951c28cc529.svg",
+    "path": "/assets/4-60618-imgCalendarDays.svg"
+  },
+  "4-60618-imgEllipsis": {
+    "url": "https://www.figma.com/api/mcp/asset/2597fd20-0873-4e5e-8303-bc2e95509052.svg",
+    "path": "/assets/4-60618-imgEllipsis.svg"
+  },
+  "4-60618-imgCalendarDays1": {
+    "url": "https://www.figma.com/api/mcp/asset/1443c793-d4d6-43f8-b457-b9e7484d05d3.svg",
+    "path": "/assets/4-60618-imgCalendarDays1.svg"
+  },
+  "4-60618-imgCalendarDays2": {
+    "url": "https://www.figma.com/api/mcp/asset/876c68d1-b4ac-427b-9550-9523985a0b2a.svg",
+    "path": "/assets/4-60618-imgCalendarDays2.svg"
+  },
+  "4-60618-imgCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/7447aedd-d299-4bfb-87a5-40fbe6a72e2a.svg",
+    "path": "/assets/4-60618-imgCheck.svg"
+  },
+  "4-60618-imgCircleCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/c46da4f0-15b0-458c-8e2e-1db567aa4e86.svg",
+    "path": "/assets/4-60618-imgCircleCheck.svg"
+  },
+  "4-60618-imgShieldCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/1a3e8daa-6c7f-4b3a-bb8c-f0f0c5325787.svg",
+    "path": "/assets/4-60618-imgShieldCheck.svg"
+  },
+  "4-60618-imgX": {
+    "url": "https://www.figma.com/api/mcp/asset/0a6fddb5-4362-4f3e-8cb9-84f897c5909c.svg",
+    "path": "/assets/4-60618-imgX.svg"
+  },
+  "4-60618-imgCalendarDays3": {
+    "url": "https://www.figma.com/api/mcp/asset/36b466ad-26e1-49ac-b624-d13e3fc61ca5.svg",
+    "path": "/assets/4-60618-imgCalendarDays3.svg"
+  },
+  "4-60618-imgClock3": {
+    "url": "https://www.figma.com/api/mcp/asset/22ed17d1-0bdf-45d2-900b-a496dae0a376.svg",
+    "path": "/assets/4-60618-imgClock3.svg"
+  },
+  "4-60618-imgBell1": {
+    "url": "https://www.figma.com/api/mcp/asset/f35f821d-e08a-481d-951d-eab491806386.svg",
+    "path": "/assets/4-60618-imgBell1.svg"
+  },
+  "4-60618-imgLockKeyhole": {
+    "url": "https://www.figma.com/api/mcp/asset/93db1d2e-4b51-46bc-91f5-45f0de938aa4.svg",
+    "path": "/assets/4-60618-imgLockKeyhole.svg"
+  },
+  "4-60618-imgPlus": {
+    "url": "https://www.figma.com/api/mcp/asset/c1df25fb-4555-4a31-b914-77fa2fbbfb54.svg",
+    "path": "/assets/4-60618-imgPlus.svg"
+  },
+  "4-61370-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/4fea92f5-54c4-4451-86b8-be5437f2f13e.svg",
+    "path": "/assets/4-61370-imgGraduationCap.svg"
+  },
+  "4-61370-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/42bac30c-106f-4788-b0c7-706527ca5a7c.svg",
+    "path": "/assets/4-61370-imgLayoutDashboard.svg"
+  },
+  "4-61370-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/a64ff0fc-0c5a-48ab-b9a1-fdf8dfc99726.svg",
+    "path": "/assets/4-61370-imgCalendarClock.svg"
+  },
+  "4-61370-imgCloudUpload": {
+    "url": "https://www.figma.com/api/mcp/asset/d726c61c-c32c-4ec6-8265-a6520e57a8bd.svg",
+    "path": "/assets/4-61370-imgCloudUpload.svg"
+  },
+  "4-61370-imgNotebookPen": {
+    "url": "https://www.figma.com/api/mcp/asset/818cde0c-b3c0-45c0-9818-ccdc2c01ee6b.svg",
+    "path": "/assets/4-61370-imgNotebookPen.svg"
+  },
+  "4-61370-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/84f869ce-7f80-478a-a82a-e8d88422ef51.svg",
+    "path": "/assets/4-61370-imgCalendarCheck.svg"
+  },
+  "4-61370-imgUsersRound": {
+    "url": "https://www.figma.com/api/mcp/asset/445a695a-2ecd-4f48-af0a-b47463f6be82.svg",
+    "path": "/assets/4-61370-imgUsersRound.svg"
+  },
+  "4-61370-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/a7b6a5f7-e49a-4f7a-8eaa-7cbd2b2746b3.svg",
+    "path": "/assets/4-61370-imgBookOpen.svg"
+  },
+  "4-61370-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/3c317aa4-0c96-4c9b-a869-34dbbd2c7485.svg",
+    "path": "/assets/4-61370-imgCircleHelp.svg"
+  },
+  "4-61370-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/300192bf-fdd7-42bd-aa24-856f6f008708.svg",
+    "path": "/assets/4-61370-imgChevronsUpDown.svg"
+  },
+  "4-61370-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/c3a46a1a-d561-42d2-a1a0-f2ee2caee45e.svg",
+    "path": "/assets/4-61370-imgChevronRight.svg"
+  },
+  "4-61370-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/335590d1-38cb-4b26-8971-758852efcf9c.svg",
+    "path": "/assets/4-61370-imgSearch.svg"
+  },
+  "4-61370-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/5c9f4d99-6884-45e7-a640-c2c44f2ffdf1.svg",
+    "path": "/assets/4-61370-imgBell.svg"
+  },
+  "4-61370-imgCircleHelp1": {
+    "url": "https://www.figma.com/api/mcp/asset/4c23c78a-b053-4e21-845f-b31ad6568f53.svg",
+    "path": "/assets/4-61370-imgCircleHelp1.svg"
+  },
+  "4-61370-imgCloudUpload1": {
+    "url": "https://www.figma.com/api/mcp/asset/0f0be45d-ce83-4568-9054-814a03bd3d4e.svg",
+    "path": "/assets/4-61370-imgCloudUpload1.svg"
+  },
+  "4-61370-imgFileCheck2": {
+    "url": "https://www.figma.com/api/mcp/asset/a37a50aa-2834-41a4-ae7d-4c3e0864422b.svg",
+    "path": "/assets/4-61370-imgFileCheck2.svg"
+  },
+  "4-61370-imgX": {
+    "url": "https://www.figma.com/api/mcp/asset/d639dad3-7f66-4211-ad4c-a5abb841c85e.svg",
+    "path": "/assets/4-61370-imgX.svg"
+  },
+  "4-61370-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/a83095aa-e0aa-4213-b4ba-f70c3dbc4bca.svg",
+    "path": "/assets/4-61370-imgChevronDown.svg"
+  },
+  "4-61370-imgToggle": {
+    "url": "https://www.figma.com/api/mcp/asset/45608427-c177-47da-b5fb-bf6bdf3ab135.svg",
+    "path": "/assets/4-61370-imgToggle.svg"
+  },
+  "4-61370-imgToggle1": {
+    "url": "https://www.figma.com/api/mcp/asset/6711409b-58ae-479a-85b9-d844f7c677f6.svg",
+    "path": "/assets/4-61370-imgToggle1.svg"
+  },
+  "4-61370-imgUpload": {
+    "url": "https://www.figma.com/api/mcp/asset/90b1c08d-6dba-4738-a6d0-23ec73945abf.svg",
+    "path": "/assets/4-61370-imgUpload.svg"
+  },
+  "4-61370-imgFileText": {
+    "url": "https://www.figma.com/api/mcp/asset/fa12b956-2e84-4ea8-8502-8f1d100cecf3.svg",
+    "path": "/assets/4-61370-imgFileText.svg"
+  },
+  "4-61370-imgEllipsisVertical": {
+    "url": "https://www.figma.com/api/mcp/asset/ce9fe624-5ef3-45e9-8c7e-9f7755029973.svg",
+    "path": "/assets/4-61370-imgEllipsisVertical.svg"
+  },
+  "4-61370-imgShieldCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/1feafbab-4b82-46f7-b315-6e7c8c305da0.svg",
+    "path": "/assets/4-61370-imgShieldCheck.svg"
+  },
+  "4-61893-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/77210bc4-ee9a-4c29-b5e3-fafd5d5e03d2.svg",
+    "path": "/assets/4-61893-imgGraduationCap.svg"
+  },
+  "4-61893-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/f59670ea-6d41-447d-a875-3f5ce0735745.svg",
+    "path": "/assets/4-61893-imgLayoutDashboard.svg"
+  },
+  "4-61893-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/62287b77-99a5-496b-a47a-4df94b8f6ec4.svg",
+    "path": "/assets/4-61893-imgCalendarClock.svg"
+  },
+  "4-61893-imgCloudUpload": {
+    "url": "https://www.figma.com/api/mcp/asset/14b46e8c-516d-48b0-b97a-36236fc09c19.svg",
+    "path": "/assets/4-61893-imgCloudUpload.svg"
+  },
+  "4-61893-imgNotebookPen": {
+    "url": "https://www.figma.com/api/mcp/asset/53fffa95-a68d-4a7f-9481-82a4c5c4fe1b.svg",
+    "path": "/assets/4-61893-imgNotebookPen.svg"
+  },
+  "4-61893-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/37f939ee-3959-436b-ae5c-5d5f731744a5.svg",
+    "path": "/assets/4-61893-imgCalendarCheck.svg"
+  },
+  "4-61893-imgUsersRound": {
+    "url": "https://www.figma.com/api/mcp/asset/21d7fca1-1c9a-4496-87fc-d8e6a7193072.svg",
+    "path": "/assets/4-61893-imgUsersRound.svg"
+  },
+  "4-61893-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/757e4aa4-1671-4379-a34b-85b8f9d95c04.svg",
+    "path": "/assets/4-61893-imgBookOpen.svg"
+  },
+  "4-61893-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/2b0b761c-6085-4f0c-bc43-74dcce5d8358.svg",
+    "path": "/assets/4-61893-imgCircleHelp.svg"
+  },
+  "4-61893-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/0b1fe88e-14a5-40c6-9b45-c22072894e79.svg",
+    "path": "/assets/4-61893-imgChevronsUpDown.svg"
+  },
+  "4-61893-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/8b411a11-cbb5-4b96-a6f4-fb62537ee7ae.svg",
+    "path": "/assets/4-61893-imgChevronRight.svg"
+  },
+  "4-61893-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/fb1f44a4-0c8b-4325-a2d1-f3e08b1ba1cb.svg",
+    "path": "/assets/4-61893-imgSearch.svg"
+  },
+  "4-61893-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/09a96062-54a8-48d2-b16f-472145cf3570.svg",
+    "path": "/assets/4-61893-imgBell.svg"
+  },
+  "4-61893-imgDownload": {
+    "url": "https://www.figma.com/api/mcp/asset/a3e46087-b56e-42fc-834b-41dbff4e3357.svg",
+    "path": "/assets/4-61893-imgDownload.svg"
+  },
+  "4-61893-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/51b30961-0ba2-4ae0-a648-ddb6ea835148.svg",
+    "path": "/assets/4-61893-imgChevronDown.svg"
+  },
+  "4-61893-imgCalendarDays": {
+    "url": "https://www.figma.com/api/mcp/asset/ea4fb31a-bd4f-4812-82cc-d38ad5da3748.svg",
+    "path": "/assets/4-61893-imgCalendarDays.svg"
+  },
+  "4-61893-imgChevronLeft": {
+    "url": "https://www.figma.com/api/mcp/asset/2911cee3-96b3-4f0c-9d74-3f26096dcdf8.svg",
+    "path": "/assets/4-61893-imgChevronLeft.svg"
+  },
+  "4-61893-imgChevronRight1": {
+    "url": "https://www.figma.com/api/mcp/asset/24080119-23f4-4516-b118-3ea973ab6811.svg",
+    "path": "/assets/4-61893-imgChevronRight1.svg"
+  },
+  "4-61893-imgCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/cfa5abce-c607-4699-90f9-3d6a63a7b850.svg",
+    "path": "/assets/4-61893-imgCheck.svg"
+  },
+  "4-61893-imgTriangleAlert": {
+    "url": "https://www.figma.com/api/mcp/asset/13a73789-a6e6-4efd-931c-dbd92abc9119.svg",
+    "path": "/assets/4-61893-imgTriangleAlert.svg"
+  },
+  "4-62161-imgComparisonTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/dc7f6447-9e62-4b78-83f2-647fbe89739b.png",
+    "path": "/assets/4-62161-imgComparisonTrend.png"
+  },
+  "4-62161-imgGraduationCap": {
+    "url": "https://www.figma.com/api/mcp/asset/31ab5c2d-8960-48a1-baae-c032eceb4d14.svg",
+    "path": "/assets/4-62161-imgGraduationCap.svg"
+  },
+  "4-62161-imgLayoutDashboard": {
+    "url": "https://www.figma.com/api/mcp/asset/3474f49f-03a9-4c11-9905-fda1a14e88b1.svg",
+    "path": "/assets/4-62161-imgLayoutDashboard.svg"
+  },
+  "4-62161-imgCalendarClock": {
+    "url": "https://www.figma.com/api/mcp/asset/6dbcc6f4-450a-436a-8b45-225ba3c44dd1.svg",
+    "path": "/assets/4-62161-imgCalendarClock.svg"
+  },
+  "4-62161-imgCloudUpload": {
+    "url": "https://www.figma.com/api/mcp/asset/2168c350-b351-4514-8239-2423b1551850.svg",
+    "path": "/assets/4-62161-imgCloudUpload.svg"
+  },
+  "4-62161-imgNotebookPen": {
+    "url": "https://www.figma.com/api/mcp/asset/e2183d09-c03e-4250-8618-0c0725d350ca.svg",
+    "path": "/assets/4-62161-imgNotebookPen.svg"
+  },
+  "4-62161-imgCalendarCheck": {
+    "url": "https://www.figma.com/api/mcp/asset/ad271fc0-593b-4f91-a8b1-d0cfed965c97.svg",
+    "path": "/assets/4-62161-imgCalendarCheck.svg"
+  },
+  "4-62161-imgUsersRound": {
+    "url": "https://www.figma.com/api/mcp/asset/3c16f0b5-ddf6-4401-8c4b-fc6457cc0cd3.svg",
+    "path": "/assets/4-62161-imgUsersRound.svg"
+  },
+  "4-62161-imgBookOpen": {
+    "url": "https://www.figma.com/api/mcp/asset/3bc94c90-683c-46a2-bbce-bb4ffedf131b.svg",
+    "path": "/assets/4-62161-imgBookOpen.svg"
+  },
+  "4-62161-imgCircleHelp": {
+    "url": "https://www.figma.com/api/mcp/asset/30ceed15-08bc-4ca0-bf72-47bb2d487b01.svg",
+    "path": "/assets/4-62161-imgCircleHelp.svg"
+  },
+  "4-62161-imgChevronsUpDown": {
+    "url": "https://www.figma.com/api/mcp/asset/8ea8080f-6165-437a-8417-77226d757dca.svg",
+    "path": "/assets/4-62161-imgChevronsUpDown.svg"
+  },
+  "4-62161-imgChevronRight": {
+    "url": "https://www.figma.com/api/mcp/asset/5dc0afe5-0c7c-4ae3-8ed3-9cf0e0a63771.svg",
+    "path": "/assets/4-62161-imgChevronRight.svg"
+  },
+  "4-62161-imgSearch": {
+    "url": "https://www.figma.com/api/mcp/asset/a69c9bc1-8f27-47f4-8e63-42d6ec07185e.svg",
+    "path": "/assets/4-62161-imgSearch.svg"
+  },
+  "4-62161-imgBell": {
+    "url": "https://www.figma.com/api/mcp/asset/130af5b9-0121-4229-aef1-c64ff9a914f7.svg",
+    "path": "/assets/4-62161-imgBell.svg"
+  },
+  "4-62161-imgChevronDown": {
+    "url": "https://www.figma.com/api/mcp/asset/58837ade-2bc9-40c0-9b24-929ae52e8063.svg",
+    "path": "/assets/4-62161-imgChevronDown.svg"
+  },
+  "4-62161-imgDownload": {
+    "url": "https://www.figma.com/api/mcp/asset/ca573d05-7e23-4021-b72e-b43696cdc6f5.svg",
+    "path": "/assets/4-62161-imgDownload.svg"
+  },
+  "4-62161-imgChartNoAxesCombined": {
+    "url": "https://www.figma.com/api/mcp/asset/660d21a3-eb21-49c5-b7f1-ca71bb3b6fa9.svg",
+    "path": "/assets/4-62161-imgChartNoAxesCombined.svg"
+  },
+  "4-62161-imgCalendarCheck1": {
+    "url": "https://www.figma.com/api/mcp/asset/5bd217e5-9aaa-457a-855b-c3e29c1219ed.svg",
+    "path": "/assets/4-62161-imgCalendarCheck1.svg"
+  },
+  "4-62161-imgAward": {
+    "url": "https://www.figma.com/api/mcp/asset/ee2f601c-d306-4865-ae3e-1efae6205a56.svg",
+    "path": "/assets/4-62161-imgAward.svg"
+  },
+  "4-62161-imgTriangleAlert": {
+    "url": "https://www.figma.com/api/mcp/asset/cc13e58b-c58b-4c8d-95dd-545618393a74.svg",
+    "path": "/assets/4-62161-imgTriangleAlert.svg"
+  },
+  "4-62161-imgMarker": {
+    "url": "https://www.figma.com/api/mcp/asset/af43d837-c46e-4b22-b7a8-67417ca55a32.svg",
+    "path": "/assets/4-62161-imgMarker.svg"
+  },
+  "4-62161-imgMarker1": {
+    "url": "https://www.figma.com/api/mcp/asset/8dd9f6bf-d3dc-498e-9cb0-19847ab28013.svg",
+    "path": "/assets/4-62161-imgMarker1.svg"
+  },
+  "4-62161-imgAverageTrend": {
+    "url": "https://www.figma.com/api/mcp/asset/9af67289-b0a8-4a3b-b24a-db3c0a339892.svg",
+    "path": "/assets/4-62161-imgAverageTrend.svg"
+  },
+  "4-62161-imgAverageArea": {
+    "url": "https://www.figma.com/api/mcp/asset/5fb7049a-7b41-4a21-a306-0cae5669f19a.svg",
+    "path": "/assets/4-62161-imgAverageArea.svg"
+  },
+  "4-62161-imgChevronRight1": {
+    "url": "https://www.figma.com/api/mcp/asset/c24708d4-1564-449f-bb2b-a5fa7163b7a3.svg",
+    "path": "/assets/4-62161-imgChevronRight1.svg"
+  },
+  "4-62161-imgChevronLeft": {
+    "url": "https://www.figma.com/api/mcp/asset/2e1efa13-4f93-4452-87a9-5f21a624abe9.svg",
+    "path": "/assets/4-62161-imgChevronLeft.svg"
+  },
+  "4-62161-imgChevronRight2": {
+    "url": "https://www.figma.com/api/mcp/asset/66d90fa7-7c12-4405-8b52-d9a6bcd53827.svg",
+    "path": "/assets/4-62161-imgChevronRight2.svg"
+  }
+}

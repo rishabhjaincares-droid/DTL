@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="612" height="113" viewBox="0 0 612 113" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path id="Average area" d="M0 42C54.6429 42 75.1339 32 122.946 32C170.759 32 198.08 23 245.893 27C293.705 31 321.027 16 368.839 18C416.652 20 443.973 7 491.786 11C539.598 15 560.089 0 612 0V113H0V42Z" fill="url(#paint0_linear_0_6)"/>
+<defs>
+<linearGradient id="paint0_linear_0_6" x1="0" y1="0" x2="0" y2="113" gradientUnits="userSpaceOnUse">
+<stop stop-color="#6254D9" stop-opacity="0.12549"/>
+<stop offset="1" stop-color="#6254D9" stop-opacity="0"/>
+</linearGradient>
+</defs>
+</svg>
