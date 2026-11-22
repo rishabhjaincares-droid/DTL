@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { dateLabel, students, subjects } from './data';
-import { defaultDraft, type Assignment, type PersonalTask } from './teacher-data';
+import { defaultDraft, type Assignment, type AssignmentDraft, type PersonalTask } from './teacher-data';
 import type { TeacherResources } from './backend';
 import { Badge, Heading, Icon, Panel, Select } from './ui';
 import { DeadlineCalendar } from './Deadlines';
@@ -83,7 +83,7 @@ export function TeacherDeadlines({ resources, flush, notify }: {
           <label className="reminder-choice"><input type="checkbox" checked={draft.remind} onChange={event => changeDraft({ remind: event.target.checked })} /><span>Notify students and remind them 1 day before</span></label>
           <div className="button-row"><button type="button" onClick={() => { flush(); notify('Assignment draft save requested.'); }}>Save draft</button><button className="primary"><Icon source={source} name="Send" />{draft.id ? 'Update deadline' : 'Assign deadline'}</button></div>
           {draft.id && <button type="button" className="text-button" onClick={() => setDraft({ ...defaultDraft, title: '', notes: '' })}>+ Start a new assignment</button>}
-          <p className="footnote">Shared deadlines are labeled “Teacher assigned” for students. Reminder preferences are saved; delivery requires a backend.</p>
+          <p className="footnote">Shared deadlines are labeled “Teacher assigned” for students. Reminder preferences are stored; notification delivery is not connected yet.</p>
         </form>
       </Panel>
 

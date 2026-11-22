@@ -4,7 +4,8 @@ import { dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { initialDeadlines, students } from '../src/data.ts';
 import { defaultDraft, initialAssignments, initialTasks } from '../src/teacher-data.ts';
-import { ApiError, assignment, deadline, list, requireThat, task } from './validation.mjs';
+import { assignment, deadline, list, requireThat, task } from './validation.mjs';
+import { createAcademics } from './academics.mjs';
 
 export function openDatabase(filename) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), {recursive:true});
@@ -42,6 +43,8 @@ export function openDatabase(filename) {
     db.prepare("INSERT INTO meta VALUES('seeded',1)").run();
   });
 
+  const academics=createAcademics(db,transaction);
+
   function snapshot(user) {
     const progress=getResource(user.id,'progress',{});
     const rows=user.role==='Teacher'
@@ -51,16 +54,18 @@ export function openDatabase(filename) {
     const shared=rows.map(row=>{
       const item=JSON.parse(row.data);const seeded=initialDeadlines.find(value=>value.id===item.id);
       return {id:item.id,title:item.title,subject:item.subject,notes:item.notes,date:item.date,time:item.time,
-        origin:'Teacher assigned',status:progress[item.id]??'To do',priority:seeded?.priority??'Medium',assignedBy:row.name,className:'CS 2A',
-        ...(item.audience==='Selected students'?{recipientIds:item.recipientIds}:{}),
+        origin:'Teacher assigned',status:progress[item.id]??(item.closed?'Completed':'To do'),priority:seeded?.priority??'Medium',assignedBy:row.name,className:'CS 2A',
+        ...(item.audience==='Selected students'?{recipientIds:user.role==='Student'?[user.id]:item.recipientIds}:{}),
       };
     });
-    // The closed ER exercise belongs to the reference teacher list, not Alex's initial board.
-    const deadlines=user.role==='Student'?[...shared.filter(item=>item.id!=='er'),...getResource(user.id,'personal',[])]:shared;
+    const deadlines=user.role==='Student'?[...shared,...getResource(user.id,'personal',[])]:shared;
+    const referenceOrder=new Map(initialDeadlines.map((item,index)=>[item.id,index]));
+    deadlines.sort((a,b)=>(referenceOrder.get(a.id)??initialDeadlines.length)-(referenceOrder.get(b.id)??initialDeadlines.length));
     return {user:{id:user.id,role:user.role,name:user.name},revision:revision(),deadlines,
       assignments:user.role==='Teacher'?rows.map(row=>JSON.parse(row.data)):[],
       tasks:user.role==='Teacher'?getResource(user.id,'tasks',[]):[],
-      draft:user.role==='Teacher'?getResource(user.id,'draft',defaultDraft):null};
+      draft:user.role==='Teacher'?getResource(user.id,'draft',defaultDraft):null,
+      academics:academics.project(user),attendanceSessions:academics.attendanceSessions(user),assessments:academics.assessments(user)};
   }
 
   function update(user,body) {return transaction(()=>{
@@ -68,7 +73,7 @@ export function openDatabase(filename) {
     requireThat(body.revision===revision(), 'This workspace changed in another session. Reload before retrying.',409);
     requireThat(body.changes && typeof body.changes==='object' && !Array.isArray(body.changes), 'Expected workspace changes.');
     const keys=Object.keys(body.changes);
-    const allowed=user.role==='Teacher'?['assignments','tasks','draft']:['deadlines'];
+    const allowed=user.role==='Teacher'?['assignments','tasks','draft','attendanceSessions','assessments']:['deadlines'];
     requireThat(keys.length>0 && keys.every(key=>allowed.includes(key)), 'This role cannot change the requested resource.',403);
     if('deadlines' in body.changes) {
       const next=list(body.changes.deadlines,'deadlines').map(deadline);
@@ -86,7 +91,7 @@ export function openDatabase(filename) {
         }
       }
       setResource(user.id,'personal',next.filter(item=>item.origin==='Personal'));
-      setResource(user.id,'progress',Object.fromEntries(next.filter(item=>item.origin==='Teacher assigned').map(item=>[item.id,item.status])));
+      setResource(user.id,'progress',{...getResource(user.id,'progress',{}),...Object.fromEntries(next.filter(item=>item.origin==='Teacher assigned').map(item=>[item.id,item.status]))});
     }
     if('assignments' in body.changes) {
       const incoming=list(body.changes.assignments,'assignments');
@@ -97,6 +102,7 @@ export function openDatabase(filename) {
         const normalized=assignment(value,members());
         const existing=db.prepare('SELECT owner_id,data FROM assignments WHERE id=?').get(value.id);
         requireThat(!existing || existing.owner_id===user.id, 'This assignment belongs to another teacher.',403);
+        if(!existing) requireThat(!db.prepare("SELECT data FROM resources WHERE kind='personal'").all().some(row=>JSON.parse(row.data).some(item=>item.id===value.id)), 'Record ID is already in use.',409);
         const previous=existing?JSON.parse(existing.data):null;
         normalized.submitted=previous?.submitted??0;
         normalized.total=normalized.audience==='Entire class'?42:normalized.recipientIds.length;
@@ -105,6 +111,7 @@ export function openDatabase(filename) {
     }
     if('tasks' in body.changes) setResource(user.id,'tasks',list(body.changes.tasks,'personal tasks').map(task));
     if('draft' in body.changes) setResource(user.id,'draft',assignment(body.changes.draft,members(),true));
+    academics.apply(user,body.changes);
     db.prepare("UPDATE meta SET value=value+1 WHERE key='revision'").run();
     return snapshot(user);
   });}

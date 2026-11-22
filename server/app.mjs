@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { randomBytes, createHash } from 'node:crypto';
 import { openDatabase } from './database.mjs';
 import { ApiError, requireThat } from './validation.mjs';
+import { createAuthentication } from './auth.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 function bodyOf(request) {
@@ -12,8 +13,10 @@ function bodyOf(request) {
     request.on('error',reject);
   });
 }
-export function createApp({filename,origins=['http://127.0.0.1:5173','http://localhost:5173']}={}) {
+export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:4173','http://localhost:4173']}={}) {
   const store=openDatabase(filename??':memory:');
+  let auth;
+  const ready=createAuthentication(store,origins).then(value=>{auth=value;});
   const rate=new Map();
   const send=(response,status,payload)=>{
     response.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
@@ -21,20 +24,36 @@ export function createApp({filename,origins=['http://127.0.0.1:5173','http://loc
   };
   const server=createServer(async(request,response)=>{
     try {
+      await ready;
       const url=new URL(request.url,'http://127.0.0.1');
-      if(request.method==='GET'&&url.pathname==='/api/health') return send(response,200,{ok:true,database:'sqlite',mode:'local-demo',revision:store.revision()});
+      if(request.method==='GET'&&url.pathname==='/api/health') return send(response,200,{ok:true,database:'sqlite',mode:'authenticated',revision:store.revision()});
       if(!url.pathname.startsWith('/api/')) throw new ApiError(404,'API route not found.');
       if(['POST','PATCH','PUT','DELETE'].includes(request.method)) {
         requireThat(origins.includes(request.headers.origin),'Request origin is not allowed.',403);
         requireThat(request.headers['content-type']?.split(';')[0]==='application/json','Use application/json.',415);
       }
-      if(request.method==='POST'&&url.pathname==='/api/demo/session') {
+      if(url.pathname.startsWith('/api/auth/')) {
+        const route=url.pathname.slice('/api/auth/'.length);
+        requireThat(request.method==='POST'&&['sign-up/email','sign-in/email','sign-out'].includes(route)||request.method==='GET'&&['get-session','ok'].includes(route),'Auth route not found.',404);
+        const headers=new Headers();
+        for(const [key,value] of Object.entries(request.headers))if(value)headers.set(key,Array.isArray(value)?value.join(','):value);
+        headers.set('x-scholarly-ip',request.socket.remoteAddress??'127.0.0.1');
+        const body=request.method==='POST'?JSON.stringify(await bodyOf(request)):undefined;
+        const result=await auth.handler(new Request(new URL(request.url,process.env.BETTER_AUTH_URL??origins[0]),{method:request.method,headers,body}));
+        response.statusCode=result.status;
+        for(const [key,value] of result.headers)if(key!=='set-cookie')response.setHeader(key,value);
+        const cookies=result.headers.getSetCookie();if(cookies.length)response.setHeader('Set-Cookie',cookies);
+        response.setHeader('Cache-Control','no-store');response.setHeader('X-Content-Type-Options','nosniff');
+        response.end(await result.text());return;
+      }
+      if(allowDemo&&request.method==='POST'&&url.pathname==='/api/demo/session') {
         const address=request.socket.remoteAddress;
         const previous=rate.get(address);const now=Date.now();const bucket=previous&&now-previous.start<60000?previous:{start:now,count:0};
         bucket.count++;rate.set(address,bucket);requireThat(bucket.count<=120,'Too many session requests. Try again shortly.',429);
         const body=await bodyOf(request);
         requireThat(body&&['Student','Teacher'].includes(body.role),'Choose Student or Teacher.');
         const userId=body.role==='Teacher'?'MC':body.studentId??'CS2401';
+        requireThat(typeof userId==='string' && /^[a-zA-Z0-9_-]{1,80}$/.test(userId),'Invalid demo identity.');
         const user=store.db.prepare('SELECT * FROM users WHERE id=? AND role=?').get(userId,body.role);
         requireThat(user,'Unknown demo identity.');
         const token=randomBytes(32).toString('hex');
@@ -43,11 +62,13 @@ export function createApp({filename,origins=['http://127.0.0.1:5173','http://loc
         return send(response,201,{token,user:{id:user.id,name:user.name,role:user.role},mode:'local-demo'});
       }
       const match=/^Bearer ([a-f0-9]{64})$/.exec(request.headers.authorization??'');
-      const user=match?store.db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').get(hash(match[1]),Date.now()):null;
-      requireThat(user,'A demo session is required.',401);
+      const headers=new Headers();if(request.headers.cookie)headers.set('cookie',request.headers.cookie);
+      const session=await auth.api.getSession({headers});
+      const user=session?store.db.prepare('SELECT * FROM users WHERE id=?').get(session.user.workspaceId):allowDemo&&match?store.db.prepare('SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?').get(hash(match[1]),Date.now()):null;
+      requireThat(user,'Sign in to access your workspace.',401);
       if(request.method==='GET'&&url.pathname==='/api/workspace') return send(response,200,store.snapshot(user));
       if(request.method==='PATCH'&&url.pathname==='/api/workspace') return send(response,200,store.update(user,await bodyOf(request)));
-      if(request.method==='DELETE'&&url.pathname==='/api/demo/session') {
+      if(allowDemo&&match&&request.method==='DELETE'&&url.pathname==='/api/demo/session') {
         store.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(match[1]));
         return send(response,200,{ok:true});
       }
@@ -58,5 +79,5 @@ export function createApp({filename,origins=['http://127.0.0.1:5173','http://loc
     }
   });
   server.requestTimeout=15000;server.headersTimeout=10000;
-  return {server,store,async close(){await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));store.close();}};
+  return {server,store,get auth(){return auth;},ready,async close(){await ready;await new Promise((resolve,reject)=>server.close(error=>error?reject(error):resolve()));store.close();}};
 }

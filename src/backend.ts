@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Deadline } from './data';
 import type { Assignment, AssignmentDraft, PersonalTask } from './teacher-data';
+import type { AcademicSnapshot, Assessment, AttendanceSession } from './academic-data';
 
 export type Workspace = {
   revision:number;
@@ -9,8 +10,11 @@ export type Workspace = {
   assignments:Assignment[];
   tasks:PersonalTask[];
   draft:AssignmentDraft|null;
+  academics:AcademicSnapshot;
+  attendanceSessions:AttendanceSession[];
+  assessments:Assessment[];
 };
-type Resource = 'deadlines'|'assignments'|'tasks'|'draft';
+type Resource = 'deadlines'|'assignments'|'tasks'|'draft'|'attendanceSessions'|'assessments';
 type Changes = Partial<Pick<Workspace,Resource>>;
 export type ResourceSetter<T> = (value:T|((current:T)=>T))=>void;
 export type TeacherResources = {
@@ -18,13 +22,23 @@ export type TeacherResources = {
   assignments:Assignment[];setAssignments:ResourceSetter<Assignment[]>;
   draft:AssignmentDraft;setDraft:ResourceSetter<AssignmentDraft>;
 };
+export type AcademicResources = {
+  data:AcademicSnapshot;
+  attendanceSessions:AttendanceSession[];
+  assessments:Assessment[];
+  setAttendanceSessions:ResourceSetter<AttendanceSession[]>;
+  setAssessments:ResourceSetter<Assessment[]>;
+};
 class RequestError extends Error {constructor(message:string,readonly status=0){super(message);}}
 async function request<T>(path:string,token?:string,body?:unknown,signal?:AbortSignal):Promise<T>{
   let response:Response;
-  try {response=await fetch('/api'+path,{method:body===undefined?'GET':path==='/workspace'?'PATCH':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal});}
+  const timeout=AbortSignal.timeout(10000);
+  const requestSignal=signal?AbortSignal.any([signal,timeout]):timeout;
+  try {response=await fetch('/api'+path,{method:body===undefined?'GET':path==='/workspace'?'PATCH':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:requestSignal});}
   catch(error){if(signal?.aborted)throw error;throw new RequestError('Cannot reach the backend. Start it with npm run dev:api, then retry.');}
   let data:unknown;
   try{data=await response.json();}catch{throw new RequestError('The backend returned an unexpected response.',response.status);}
+  if(response.status===401)window.dispatchEvent(new Event('scholarly:unauthorized'));
   if(!response.ok)throw new RequestError((data as {error?:string}).error??'The request failed.',response.status);
   return data as T;
 }
@@ -37,7 +51,6 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
   const [conflict,setConflict]=useState(false);
   const base=useRef<Workspace|null>(null);
   const view=useRef<Workspace|null>(null);
-  const token=useRef('');
   const pending=useRef<Changes>({});
   const busy=useRef(false);
   const failed=useRef(false);
@@ -50,14 +63,13 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
     const epoch=++generation.current;
     const controller=new AbortController();
     clearTimeout(timer.current);pending.current={};busy.current=false;failed.current=false;
-    base.current=null;view.current=null;token.current='';
+    base.current=null;view.current=null;
     setWorkspace(null);setLoading(true);setSaving(false);setError('');setConflict(false);
     void (async()=>{
       try{
-        const session=await request<{token:string}>('/demo/session',undefined,{role},controller.signal);
-        const data=await request<Workspace>('/workspace',session.token,undefined,controller.signal);
+        const data=await request<Workspace>('/workspace',undefined,undefined,controller.signal);
         if(generation.current!==epoch||controller.signal.aborted)return;
-        token.current=session.token;base.current=data;view.current=data;setWorkspace(data);
+        base.current=data;view.current=data;setWorkspace(data);
       }catch(problem){if(!controller.signal.aborted)setError(problem instanceof Error?problem.message:'Could not load the workspace.');}
       finally{if(!controller.signal.aborted)setLoading(false);}
     })();
@@ -65,11 +77,11 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
   },[role,reloadKey]);
 
   const flush=useCallback(async()=>{
-    if(busy.current||failed.current||!base.current||!token.current||!Object.keys(pending.current).length)return;
+    if(busy.current||failed.current||!base.current||!Object.keys(pending.current).length)return;
     const epoch=generation.current;
     const changes=pending.current;pending.current={};busy.current=true;setSaving(true);
     try{
-      const result=await request<Workspace>('/workspace',token.current,{revision:base.current.revision,changes});
+      const result=await request<Workspace>('/workspace',undefined,{revision:base.current.revision,changes});
       if(generation.current!==epoch)return;
       base.current=result;view.current={...result,...pending.current};setWorkspace(view.current);
       setError('');setConflict(false);
@@ -103,6 +115,11 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
     retry:()=>{failed.current=false;setError('');void flushRef.current();},
     flush:()=>{clearTimeout(timer.current);void flushRef.current();},
     setDeadlines:(value:Deadline[]|((current:Deadline[])=>Deadline[]))=>setResource('deadlines',value),
+    academic:ready&&workspace?{
+      data:workspace.academics,attendanceSessions:workspace.attendanceSessions,assessments:workspace.assessments,
+      setAttendanceSessions:(value:AttendanceSession[]|((current:AttendanceSession[])=>AttendanceSession[]))=>setResource('attendanceSessions',value),
+      setAssessments:(value:Assessment[]|((current:Assessment[])=>Assessment[]))=>setResource('assessments',value),
+    } satisfies AcademicResources:null,
     teacher:ready&&workspace?.draft?{
       tasks:workspace.tasks,setTasks:(value:PersonalTask[]|((current:PersonalTask[])=>PersonalTask[]))=>setResource('tasks',value),
       assignments:workspace.assignments,setAssignments:(value:Assignment[]|((current:Assignment[])=>Assignment[]))=>setResource('assignments',value),

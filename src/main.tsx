@@ -6,5 +6,7 @@ import App from './App';
 import './styles.css';
 import './remaining.css';
 import './backend.css';
+import './records.css';
+import './auth.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
