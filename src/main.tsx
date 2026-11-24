@@ -3,10 +3,10 @@ import ReactDOM from 'react-dom/client';
 import '@fontsource/inter/400.css';
 import '@fontsource/inter/600.css';
 import App from './App';
-import './styles.css';
-import './remaining.css';
-import './backend.css';
-import './records.css';
-import './auth.css';
+import './tailwind.css';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><App /></React.StrictMode>);
+ReactDOM.createRoot(document.getElementById('root')!).render(
+  <React.StrictMode>
+    <App />
+  </React.StrictMode>
+);

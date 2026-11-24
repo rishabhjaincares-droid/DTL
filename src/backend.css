@@ -1,4 +1,0 @@
-.backend-status{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:#edf8f3;border:1px solid #d5eee0;color:#23745d;padding:10px 14px;border-radius:10px;font-size:11px;line-height:1.5}
-.backend-status>span{flex:1;min-width:160px}.backend-status button{font-size:10px;padding:6px 10px}.backend-status small{flex-basis:100%;color:inherit}.backend-status.backend-error{background:#fff3ed;border-color:#f2d8cc;color:#9c4b2f}
-.workspace-content{display:flex;flex-direction:column;gap:24px;border:0;margin:0;padding:0;min-width:0}.workspace-content:disabled{opacity:.65}
-@media(max-width:700px){.backend-status{font-size:10px}.workspace-content{gap:20px}}
