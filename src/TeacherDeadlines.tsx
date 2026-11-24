@@ -108,20 +108,6 @@ export function TeacherDeadlines({
         subtitle="Assign shared deadlines to a class or selected students, and organize your own work."
         action={
           <div className="flex items-center gap-3">
-            <button
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition-all flex items-center gap-1.5"
-              onClick={() => goTo('teacher-calendar')}
-            >
-              <CalendarDays size={14} className="text-indigo-600" />
-              <span>View calendar</span>
-            </button>
-            <button
-              className="px-4 py-2 rounded-xl bg-white border border-slate-200/80 hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-2xs transition-all flex items-center gap-1.5"
-              onClick={() => goTo('teacher-planner')}
-            >
-              <Sparkles size={14} className="text-indigo-600" />
-              <span>AI Planner</span>
-            </button>
             <Magnet padding={10} magnetStrength={2}>
               <button
                 className="px-4 py-2 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all flex items-center gap-1.5"
@@ -148,13 +134,6 @@ export function TeacherDeadlines({
         title="Teacher personal deadlines"
         subtitle="Your own tasks, visible only to you"
         action={
-          <button
-            className="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-semibold text-xs hover:bg-indigo-100 transition-colors flex items-center gap-1"
-            onClick={() => setEditingTask(null)}
-          >
-            <Plus size={13} />
-            <span>Add task</span>
-          </button>
           <Magnet padding={6} magnetStrength={2}>
             <button
               className="px-3 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold text-xs hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center gap-1"
@@ -168,12 +147,9 @@ export function TeacherDeadlines({
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-2">
           {[false, true].map(done => (
-            <section className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200/60 space-y-3" key={String(done)}>
-              <div className="flex items-center justify-between text-xs font-bold text-slate-700 pb-1">
             <section className="bg-slate-50/80 dark:bg-[#0c111d] rounded-2xl p-4 border border-slate-200/60 dark:border-white/10 space-y-3" key={String(done)}>
               <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300 pb-1">
                 <span>{done ? 'Completed' : 'To do'}</span>
-                <span className="px-2 py-0.5 rounded-full bg-white text-slate-600 text-[11px] font-semibold border border-slate-200/50">
                 <span className="px-2 py-0.5 rounded-full bg-white dark:bg-[#101625] text-slate-600 dark:text-slate-300 text-[11px] font-semibold border border-slate-200/50 dark:border-white/10">
                   {tasks.filter(task => task.done === done).length}
                 </span>
@@ -184,7 +160,6 @@ export function TeacherDeadlines({
                   .filter(task => task.done === done)
                   .map(task => (
                     <article
-                      className={`bg-white rounded-xl border border-slate-200/80 p-4 shadow-2xs transition-all ${
                       className={`bg-white dark:bg-[#101625] rounded-xl border border-slate-200/80 dark:border-white/10 p-4 shadow-2xs transition-all ${
                         done ? 'opacity-70' : ''
                       }`}
@@ -193,7 +168,6 @@ export function TeacherDeadlines({
                       <div className="flex items-center justify-between mb-2">
                         <Badge tone="purple">Personal</Badge>
                         <button
-                          className="p-1 text-slate-400 hover:text-slate-600 rounded-md"
                           className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-md transition-colors"
                           aria-label={'Edit task: ' + task.title}
                           onClick={() => setEditingTask(task)}
@@ -214,8 +188,6 @@ export function TeacherDeadlines({
                           className="mt-0.5"
                         />
                         <strong
-                          className={`text-xs font-semibold text-slate-900 leading-snug ${
-                            done ? 'line-through text-slate-400' : ''
                           className={`text-xs font-semibold text-slate-900 dark:text-white leading-snug ${
                             done ? 'line-through text-slate-400 dark:text-slate-500' : ''
                           }`}
@@ -224,18 +196,14 @@ export function TeacherDeadlines({
                         </strong>
                       </label>
 
-                      {task.notes && <p className="text-[11px] text-slate-500 mt-2 pl-6 leading-relaxed">{task.notes}</p>}
                       {task.notes && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2 pl-6 leading-relaxed">{task.notes}</p>}
 
-                      <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-[11px]">
-                        <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium text-[10px]">
                       <div className="mt-3 pt-3 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-[11px]">
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-300 font-medium text-[10px]">
                           {task.category}
                         </span>
                         <div
                           className={`flex items-center gap-1 font-medium ${
-                            done ? 'text-emerald-600' : task.id === 'review' ? 'text-amber-600 font-semibold' : 'text-slate-500'
                             done ? 'text-emerald-600 dark:text-emerald-400' : task.id === 'review' ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-500 dark:text-slate-400'
                           }`}
                         >
@@ -246,7 +214,6 @@ export function TeacherDeadlines({
                     </article>
                   ))}
                 {!tasks.some(task => task.done === done) && (
-                  <p className="text-center py-6 text-xs text-slate-400">No {done ? 'completed' : 'open'} tasks.</p>
                   <p className="text-center py-6 text-xs text-slate-400 dark:text-slate-500">No {done ? 'completed' : 'open'} tasks.</p>
                 )}
               </div>
@@ -270,7 +237,6 @@ export function TeacherDeadlines({
               className="space-y-4"
             >
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Assignment title *</label>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Assignment title *</label>
                 <input
                   required
@@ -283,7 +249,6 @@ export function TeacherDeadlines({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Subject *</label>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
                 <Select
                   label="Assignment subject"
@@ -295,7 +260,6 @@ export function TeacherDeadlines({
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700">Instructions (optional)</label>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Instructions (optional)</label>
                 <textarea
                   rows={3}
@@ -308,7 +272,6 @@ export function TeacherDeadlines({
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Due date *</label>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Due date *</label>
                   <input
                     type="date"
@@ -319,7 +282,6 @@ export function TeacherDeadlines({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700">Due time *</label>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Due time *</label>
                   <input
                     type="time"
@@ -331,9 +293,6 @@ export function TeacherDeadlines({
                 </div>
               </div>
 
-              <fieldset className="p-4 rounded-xl bg-slate-50 border border-slate-200/70 space-y-3">
-                <legend className="text-xs font-bold text-slate-900 px-1">Assign to *</legend>
-                <div className="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 shadow-2xs">
               <fieldset className="p-4 rounded-xl bg-slate-50 dark:bg-[#0c111d] border border-slate-200/70 dark:border-white/10 space-y-3">
                 <legend className="text-xs font-bold text-slate-900 dark:text-white px-1">Assign to *</legend>
                 <div className="inline-flex items-center bg-white dark:bg-[#101625] p-1 rounded-xl border border-slate-200 dark:border-white/10 shadow-2xs">
@@ -344,7 +303,6 @@ export function TeacherDeadlines({
                       className={`px-3 py-1 rounded-lg text-xs font-medium transition-all ${
                         draft.audience === audience
                           ? 'bg-indigo-600 text-white font-semibold shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
                       onClick={() => changeDraft({ audience })}
@@ -354,27 +312,22 @@ export function TeacherDeadlines({
                   ))}
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs font-medium text-slate-700 flex items-center justify-between">
                 <div className="p-2.5 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
                   <span>CS 2A · Semester 4</span>
                   <ChevronDown size={14} className="text-slate-400" />
                 </div>
 
                 {draft.audience === 'Entire class' ? (
-                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between text-xs text-indigo-900">
                   <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
                     <span className="font-medium">All 42 enrolled students in CS 2A</span>
                     <Badge tone="purple">Selected</Badge>
                   </div>
                 ) : (
-                  <div className="max-h-48 overflow-y-auto p-3 rounded-xl bg-white border border-slate-200/80 space-y-2">
-                    <p className="text-[11px] text-slate-500 mb-2">Select from the demo roster:</p>
                   <div className="max-h-48 overflow-y-auto p-3 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 space-y-2">
                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Select from the demo roster:</p>
                     {students.map((student, index) => {
                       const id = 'CS240' + (index + 1);
                       return (
-                        <label key={id} className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
                         <label key={id} className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                           <input
                             type="checkbox"
@@ -388,13 +341,11 @@ export function TeacherDeadlines({
                             }
                           />
                           <span className="font-medium">
-                            {student.name} <small className="text-slate-400">({id})</small>
                             {student.name} <small className="text-slate-400 dark:text-slate-500">({id})</small>
                           </span>
                         </label>
                       );
                     })}
-                    <small className="block text-[11px] text-indigo-600 font-semibold pt-1">
                     <small className="block text-[11px] text-indigo-600 dark:text-indigo-400 font-semibold pt-1">
                       {draft.recipientIds.length} students selected
                     </small>
@@ -402,7 +353,6 @@ export function TeacherDeadlines({
                 )}
               </fieldset>
 
-              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer">
               <label className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                 <input
                   type="checkbox"
@@ -412,7 +362,6 @@ export function TeacherDeadlines({
                 <span>Notify students and remind them 1 day before due date</span>
               </label>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-100 flex-wrap gap-3">
               <div className="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-white/10 flex-wrap gap-3">
                 <div className="flex items-center gap-2">
                   <button
@@ -421,14 +370,9 @@ export function TeacherDeadlines({
                       flush();
                       notify('Assignment draft save requested.');
                     }}
-                    className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
                   >
                     Save draft
-                  </button>
-                  <button className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5">
-                    <Send size={13} />
-                    <span>{draft.id ? 'Update deadline' : 'Assign deadline'}</span>
                   </button>
                   <Magnet padding={8} magnetStrength={2}>
                     <button className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs flex items-center gap-1.5 transition-colors">
@@ -440,7 +384,6 @@ export function TeacherDeadlines({
                 {draft.id && (
                   <button
                     type="button"
-                    className="text-xs font-semibold text-indigo-600 hover:underline"
                     className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
                     onClick={() => setDraft({ ...defaultDraft, title: '', notes: '' })}
                   >
@@ -458,20 +401,17 @@ export function TeacherDeadlines({
             title="Published assignments"
             subtitle="CS 2A · Common deadlines"
             action={
-              <button className="text-xs font-semibold text-indigo-600 hover:underline" onClick={() => setFilter('All')}>
               <button className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => setFilter('All')}>
                 All →
               </button>
             }
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="inline-flex items-center bg-slate-100 p-1 rounded-xl text-xs">
               <div className="inline-flex items-center bg-slate-100 dark:bg-white/10 p-1 rounded-xl text-xs">
                 {['All', 'Active', 'Completed'].map(value => (
                   <button
                     key={value}
                     className={`px-3 py-1 rounded-lg font-medium transition-all ${
-                      filter === value ? 'bg-white text-slate-900 font-semibold shadow-2xs' : 'text-slate-500 hover:text-slate-900'
                       filter === value ? 'bg-white dark:bg-[#101625] text-slate-900 dark:text-white font-semibold shadow-2xs' : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                     }`}
                     onClick={() => setFilter(value)}
@@ -480,21 +420,17 @@ export function TeacherDeadlines({
                   </button>
                 ))}
               </div>
-              <small className="text-xs text-slate-400">{shownAssignments.length} assignments</small>
               <small className="text-xs text-slate-400 dark:text-slate-500">{shownAssignments.length} assignments</small>
             </div>
 
             <div className="space-y-3">
               {shownAssignments.map(assignment => (
                 <article
-                  className="p-3.5 rounded-xl border border-slate-100 bg-slate-50/50 space-y-2.5"
                   className="p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#101625] space-y-2.5"
                   key={assignment.id}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <strong className="block text-xs font-semibold text-slate-900">{assignment.title}</strong>
-                      <small className="block text-[11px] text-slate-500 mt-0.5">
                       <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{assignment.title}</strong>
                       <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                         {assignment.subject} · {dateLabel(assignment.date)}, {formatTime(assignment.time)}
@@ -506,11 +442,9 @@ export function TeacherDeadlines({
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div className="flex-1 h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full transition-all duration-300 ${
-                          assignment.closed ? 'bg-emerald-600' : 'bg-indigo-600'
                           assignment.closed ? 'bg-emerald-600 dark:bg-emerald-500' : 'bg-indigo-600 dark:bg-indigo-500'
                         }`}
                         style={{
@@ -522,7 +456,6 @@ export function TeacherDeadlines({
                         }}
                       />
                     </div>
-                    <small className="text-[10px] text-slate-500 whitespace-nowrap">
                     <small className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
                       {assignment.audience === 'Entire class' ? Math.min(assignment.submitted, assignment.total) : 0} /{' '}
                       {assignment.total} submitted
@@ -535,6 +468,34 @@ export function TeacherDeadlines({
 
           <div id="teacher-calendar">
             <DeadlineCalendar events={calendarEvents} />
+          </div>
+
+          <div id="teacher-planner">
+            <Panel
+              title="AI Suggested Planner"
+              subtitle="Balance grading, lesson preparation and class administration."
+              action={<Badge tone="purple">4 steps</Badge>}
+            >
+              <div className="space-y-3 mt-2">
+                {[
+                  ['16 Feb · 3:00–3:45 PM — Review submissions, batch 1', 'Personal · Grading · Start reviewing already-submitted normalization reports.', 'Personal'],
+                  ['17 Feb · 10:00–10:45 AM — Finish review & feedback', 'Personal · Due 17 Feb, 3:00 PM · Finish the remaining review batch.', 'Personal'],
+                  ['17 Feb · 4:00–5:00 PM — Prepare graph algorithms lesson', 'Personal · Due 18 Feb, 9:00 AM · Finalize examples, slides and practice set.', 'Personal'],
+                  ['18 Feb · 11:00–11:30 AM — Review assignment draft', 'Class administration · Check the indexing task before assigning it.', 'Class']
+                ].map(([title, note, tag], index) => (
+                  <div
+                    key={title}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#0c111d]"
+                  >
+                    <div>
+                      <strong className="text-xs font-semibold text-slate-900 dark:text-white block">{title}</strong>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{note}</p>
+                    </div>
+                    <Badge tone={tag === 'Personal' ? 'purple' : 'blue'}>{tag}</Badge>
+                  </div>
+                ))}
+              </div>
+            </Panel>
           </div>
         </div>
       </div>
@@ -600,24 +561,19 @@ function TaskEditor({
   return (
     <dialog
       ref={dialogRef}
-      className="deadline-modal p-0 rounded-2xl bg-white border border-slate-200/80 shadow-2xl max-w-lg w-full"
       className="deadline-modal p-0 rounded-2xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 shadow-2xl max-w-lg w-full text-slate-900 dark:text-white"
       onCancel={close}
       onClick={event => {
         if (event.target === event.currentTarget) close();
       }}
     >
-      <div className="flex items-center justify-between p-5 border-b border-slate-100">
       <div className="flex items-center justify-between p-5 border-b border-slate-100 dark:border-white/10">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{task ? 'Edit personal task' : 'Add personal task'}</h2>
-          <p className="text-xs text-slate-500 mt-0.5">Your teaching work, organized.</p>
           <h2 className="text-base font-bold text-slate-900 dark:text-white">{task ? 'Edit personal task' : 'Add personal task'}</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Your teaching work, organized.</p>
         </div>
         <button
           aria-label="Close task dialog"
-          className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-50"
           className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
           onClick={close}
         >
@@ -633,7 +589,6 @@ function TaskEditor({
         className="p-5 space-y-4"
       >
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">Task title *</label>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Task title *</label>
           <input
             required
@@ -647,7 +602,6 @@ function TaskEditor({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">Category</label>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Category</label>
           <Select
             label="Task category"
@@ -660,7 +614,6 @@ function TaskEditor({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">Due date *</label>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Due date *</label>
             <input
               type="date"
@@ -671,7 +624,6 @@ function TaskEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="block text-xs font-semibold text-slate-700">Due time *</label>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Due time *</label>
             <input
               type="time"
@@ -684,7 +636,6 @@ function TaskEditor({
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-semibold text-slate-700">Task notes</label>
           <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Task notes</label>
           <textarea
             value={form.notes}
@@ -695,13 +646,11 @@ function TaskEditor({
           />
         </div>
 
-        <div className="flex items-center justify-between pt-4 border-t border-slate-100">
         <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-white/10">
           {remove ? (
             <button
               type="button"
               onClick={remove}
-              className="px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-xl transition-colors flex items-center gap-1.5"
               className="px-3 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-colors flex items-center gap-1.5"
             >
               <Trash2 size={13} />
@@ -715,16 +664,9 @@ function TaskEditor({
             <button
               type="button"
               onClick={close}
-              className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
               className="px-4 py-2 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5 transition-colors"
             >
               Cancel
-            </button>
-            <button
-              type="submit"
-              className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
-            >
-              Save task
             </button>
             <Magnet padding={8} magnetStrength={2}>
               <button

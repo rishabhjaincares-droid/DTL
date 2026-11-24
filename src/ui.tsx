@@ -22,11 +22,9 @@ import {
   Users,
   CloudUpload,
   BookOpen,
-  CircleHelp,
-  ChevronsUpDown,
-  ChevronRight,
-  Search,
-  Bell,
+  Send,
+  Plus,
+  Trash2,
   CheckCircle2,
   Clock,
   Sparkles,
@@ -47,25 +45,30 @@ import {
 
 export { SpotlightCard, CountUp, BlurText, ShinyText, ClickSpark, Magnet, GradientText, DecryptedText };
 
-// Theme Context & Hook
+// Theme Context
+type Theme = 'light' | 'dark';
+
 interface ThemeContextType {
-  theme: 'light' | 'dark';
+  theme: Theme;
+  toggleTheme: () => void;
   isDark: boolean;
-  toggle: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'light',
-  isDark: false,
-  toggle: () => {}
+  toggleTheme: () => {},
+  isDark: false
 });
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    if (typeof window === 'undefined') return 'light';
-    const saved = localStorage.getItem('scholarly:theme');
-    if (saved === 'dark' || saved === 'light') return saved;
-    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  const [theme, setTheme] = useState<Theme>(() => {
+    try {
+      const saved = localStorage.getItem('scholarly:theme') as Theme;
+      if (saved === 'light' || saved === 'dark') return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
   });
 
   useEffect(() => {
@@ -75,13 +78,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove('dark');
     }
-    localStorage.setItem('scholarly:theme', theme);
+    try {
+      localStorage.setItem('scholarly:theme', theme);
+    } catch {
+      /* Storage quota or disabled */
+    }
   }, [theme]);
 
-  const toggle = () => setTheme(prev => (prev === 'dark' ? 'light' : 'dark'));
+  const toggleTheme = () => setTheme(prev => (prev === 'light' ? 'dark' : 'light'));
 
   return (
-    <ThemeContext.Provider value={{ theme, isDark: theme === 'dark', toggle }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, isDark: theme === 'dark' }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -92,89 +99,94 @@ export function useTheme() {
 }
 
 export function ThemeToggle({ className = '' }: { className?: string }) {
-  const { isDark, toggle } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
+
   return (
-    <Magnet padding={12} magnetStrength={2}>
-      <button
-        onClick={toggle}
-        className={`w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-white/10 text-slate-600 dark:text-slate-300 flex items-center justify-center transition-all hover:scale-105 active:scale-95 shadow-2xs ${className}`}
-        aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      >
-        {isDark ? <Sun size={15} className="text-amber-400" /> : <Moon size={15} className="text-indigo-600" />}
-      </button>
-    </Magnet>
+    <button
+      onClick={toggleTheme}
+      type="button"
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className={`relative p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#101625] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5 transition-all shadow-2xs ${className}`}
+    >
+      {isDark ? (
+        <Sun size={15} className="text-amber-400 transition-transform rotate-0 hover:rotate-45" />
+      ) : (
+        <Moon size={15} className="text-indigo-600 transition-transform rotate-0 hover:-rotate-12" />
+      )}
+    </button>
   );
 }
 
-const lucideMap: Record<string, React.ComponentType<{ className?: string; size?: number }>> = {
-  GraduationCap,
-  LayoutDashboard,
-  CalendarClock,
-  Files,
-  Files1: Files,
-  ChartNoAxesCombined: BarChart2,
-  ChartNoAxesCombined1: BarChart2,
-  CalendarCheck,
-  CalendarCheck1: CalendarCheck,
-  UserRound: User,
-  UsersRound: Users,
-  CloudUpload,
-  NotebookPen: FileCheck,
-  CircleHelp,
-  ChevronsUpDown,
-  ChevronRight,
-  Search,
-  Bell,
-  CircleCheck: CheckCircle2,
-  BookOpen,
-  Clock3: Clock,
-  Clock,
-  CalendarDays,
-  CalendarDays1: CalendarDays,
-  CalendarDays2: CalendarDays,
-  Sparkles,
-  Sparkles1: Sparkles,
-  ShieldCheck,
-  Ellipsis: MoreHorizontal,
-  History,
-  Eye,
-  Download,
-  FileText,
-  LockKeyhole: Lock,
-  ArrowRight,
-  ArrowRight1: ArrowRight,
-  Check,
-  X,
-  AlertCircle
-};
+export function Icon({ name, source, className = '' }: { name: string; source?: string; className?: string }) {
+  const iconProps = { size: 16, className: `shrink-0 ${className}` };
 
-export function Icon({ name, source = 'student', className = '' }: { name: string; source?: string; className?: string }) {
-  // If it's a known vector icon from Lucide
-  const LucideComp = lucideMap[name];
-  // Check if there is an asset in manifest
-  const key = source + '-img' + name;
+  switch (name) {
+    case 'GraduationCap':
+      return <GraduationCap {...iconProps} />;
+    case 'LayoutDashboard':
+      return <LayoutDashboard {...iconProps} />;
+    case 'CalendarClock':
+      return <CalendarClock {...iconProps} />;
+    case 'Files':
+      return <Files {...iconProps} />;
+    case 'ChartNoAxesCombined':
+    case 'ChartNoAxesCombined1':
+      return <BarChart2 {...iconProps} />;
+    case 'CalendarCheck':
+      return <CalendarCheck {...iconProps} />;
+    case 'CalendarDays':
+      return <CalendarDays {...iconProps} />;
+    case 'UserRound':
+      return <User {...iconProps} />;
+    case 'UsersRound':
+      return <Users {...iconProps} />;
+    case 'CloudUpload':
+      return <CloudUpload {...iconProps} />;
+    case 'NotebookPen':
+      return <BookOpen {...iconProps} />;
+    case 'CircleCheck':
+      return <CheckCircle2 {...iconProps} />;
+    case 'Clock':
+      return <Clock {...iconProps} />;
+    case 'Sparkles':
+      return <Sparkles {...iconProps} />;
+    case 'ShieldCheck':
+      return <ShieldCheck {...iconProps} />;
+    case 'MoreHorizontal':
+      return <MoreHorizontal {...iconProps} />;
+    case 'History':
+      return <History {...iconProps} />;
+    case 'Eye':
+      return <Eye {...iconProps} />;
+    case 'Download':
+      return <Download {...iconProps} />;
+    case 'Lock':
+      return <Lock {...iconProps} />;
+    case 'ArrowRight':
+      return <ArrowRight {...iconProps} />;
+    case 'Check':
+      return <Check {...iconProps} />;
+    case 'X':
+      return <X {...iconProps} />;
+    case 'Send':
+      return <Send {...iconProps} />;
+    case 'Plus':
+      return <Plus {...iconProps} />;
+    case 'Trash2':
+      return <Trash2 {...iconProps} />;
+    case 'AlertCircle':
+      return <AlertCircle {...iconProps} />;
+    case 'FileCheck':
+      return <FileCheck {...iconProps} />;
+  }
+
+  // Fallback to embedded SVG assets for unique portal graphics
+  const key = (source || 'student') + '-img' + name;
   const asset = (remainingAssets as Record<string, { path: string }>)[key] ?? (assetManifest as Record<string, { path: string }>)[key];
-
-  // For chart layers or explicit svg assets that must match figma:
-  if (name.startsWith('Average') || name.startsWith('Comparison') || name.startsWith('Marker')) {
-    if (asset) {
-      return (
-        <span className={`inline-flex items-center justify-center shrink-0 ${className}`}>
-          <img src={asset.path} alt="" className="max-w-none block" />
-        </span>
-      );
-    }
-  }
-
-  if (LucideComp) {
-    return <LucideComp className={`inline-block shrink-0 ${className}`} size={16} />;
-  }
-
   if (asset) {
     return (
-      <span className={`inline-flex items-center justify-center shrink-0 ${className}`}>
-        <img src={asset.path} alt="" className="block w-4 h-4 object-contain" />
+      <span className={`inline-flex shrink-0 items-center justify-center ${className}`}>
+        <img src={asset.path} alt="" className="w-4 h-4 object-contain" />
       </span>
     );
   }
@@ -184,12 +196,6 @@ export function Icon({ name, source = 'student', className = '' }: { name: strin
 
 export function Badge({ children, tone = 'purple', className = '' }: { children: ReactNode; tone?: string; className?: string }) {
   const toneMap: Record<string, string> = {
-    purple: 'bg-indigo-50 text-indigo-700 border-indigo-200/60 hover:bg-indigo-100/70',
-    blue: 'bg-sky-50 text-sky-700 border-sky-200/60 hover:bg-sky-100/70',
-    green: 'bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-100/70',
-    red: 'bg-rose-50 text-rose-700 border-rose-200/60 hover:bg-rose-100/70',
-    amber: 'bg-amber-50 text-amber-700 border-amber-200/60 hover:bg-amber-100/70',
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200/70 hover:bg-slate-200/70'
     purple: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200/60 dark:border-indigo-800/60 hover:bg-indigo-100/70',
     blue: 'bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border-sky-200/60 dark:border-sky-800/60 hover:bg-sky-100/70',
     green: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/60 hover:bg-emerald-100/70',
@@ -219,14 +225,10 @@ export function Panel({
   className?: string;
 }) {
   return (
-    <section className={`bg-white rounded-2xl border border-slate-200/80 shadow-[0_2px_12px_-4px_rgba(20,25,45,0.04)] p-6 transition-all duration-200 hover:shadow-[0_4px_20px_-4px_rgba(20,25,45,0.06)] hover:border-slate-300/80 ${className}`}>
     <section className={`bg-white dark:bg-[#101625] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-[0_2px_12px_-4px_rgba(20,25,45,0.04)] dark:shadow-[0_4px_24px_-4px_rgba(0,0,0,0.5)] p-6 transition-all duration-200 hover:shadow-[0_4px_20px_-4px_rgba(20,25,45,0.06)] hover:border-slate-300/80 dark:hover:border-white/20 ${className}`}>
       {title && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5 pb-3 border-b border-slate-100 dark:border-white/5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900 tracking-tight">{title}</h2>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5">{subtitle}</p>}
             <h2 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">{title}</h2>
             {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
@@ -253,16 +255,12 @@ export function Heading({
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
       <div className="min-w-0">
-        <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600 mb-1 flex items-center gap-1.5">
-          <ShinyText text={eyebrow} speed={3.5} />
         <p className="text-[11px] font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-1 flex items-center gap-1.5">
           <ShinyText text={eyebrow} speed={3.5} color={isDark ? '#818cf8' : '#4f46e5'} shineColor={isDark ? '#ffffff' : '#a5b4fc'} />
         </p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
           <BlurText text={title} delay={15} />
         </h1>
-        <p className="text-sm text-slate-500 mt-1 leading-relaxed">{subtitle}</p>
         <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">{subtitle}</p>
       </div>
       {action && <div className="flex items-center gap-3 shrink-0 flex-wrap">{action}</div>}
@@ -301,20 +299,13 @@ export function Metrics({
         return (
           <SpotlightCard
             key={item.label}
-            theme="light"
-            spotlightColor="rgba(99, 102, 241, 0.15)"
-            intensity={0.4}
             theme={isDark ? 'dark' : 'light'}
             spotlightColor={isDark ? 'rgba(129, 140, 248, 0.22)' : 'rgba(99, 102, 241, 0.15)'}
             intensity={isDark ? 0.6 : 0.4}
             spotlightSize={280}
-            className="!p-5 !rounded-2xl border border-slate-200/80 bg-white shadow-[0_2px_10px_-3px_rgba(20,25,45,0.04)] flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-6px_rgba(20,25,45,0.08)]"
             className="!p-5 !rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#101625] shadow-[0_2px_10px_-3px_rgba(20,25,45,0.04)] dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.5)] flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-6px_rgba(20,25,45,0.08)] dark:hover:border-indigo-500/40"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-500 tracking-tight">{item.label}</span>
-              <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50/80 text-indigo-600 shrink-0">
-                <Icon name={item.icon} className="text-indigo-600" />
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400 tracking-tight">{item.label}</span>
               <span className="flex items-center justify-center w-8 h-8 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0">
                 <Icon name={item.icon} className="text-indigo-600 dark:text-indigo-400" />
@@ -322,7 +313,6 @@ export function Metrics({
             </div>
 
             <div>
-              <strong className="text-3xl font-bold tracking-tight text-slate-900 block font-heading">
               <strong className="text-3xl font-bold tracking-tight text-slate-900 dark:text-white block font-heading">
                 {parsed.isNumeric ? (
                   <CountUp
@@ -340,14 +330,10 @@ export function Metrics({
               <p
                 className={`text-xs mt-1.5 font-medium flex items-center gap-1 ${
                   item.tone === 'amber-text'
-                    ? 'text-amber-600'
                     ? 'text-amber-600 dark:text-amber-400'
                     : item.tone === 'red-text'
-                    ? 'text-rose-600'
                     ? 'text-rose-600 dark:text-rose-400'
                     : item.tone === 'green-text'
-                    ? 'text-emerald-600'
-                    : 'text-slate-500'
                     ? 'text-emerald-600 dark:text-emerald-400'
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
@@ -375,7 +361,6 @@ export function Chart({ teacher = false }: { teacher?: boolean }) {
   }, []);
   return (
     <div className="chart mt-2">
-      <div className="flex items-center gap-5 text-xs text-slate-500 mb-3">
       <div className="flex items-center gap-5 text-xs text-slate-500 dark:text-slate-400 mb-3">
         <span className="flex items-center gap-1.5 font-medium">
           <Icon name="Marker" source={source} />
@@ -387,7 +372,6 @@ export function Chart({ teacher = false }: { teacher?: boolean }) {
         </span>
       </div>
       <div className="flex gap-3 h-40">
-        <div className="flex flex-col justify-between w-6 shrink-0 text-slate-400 text-[10px] font-mono">
         <div className="flex flex-col justify-between w-6 shrink-0 text-slate-400 dark:text-slate-500 text-[10px] font-mono">
           {[100, 75, 50, 25].map(n => (
             <span key={n}>{n}</span>
@@ -396,7 +380,6 @@ export function Chart({ teacher = false }: { teacher?: boolean }) {
         <div className="flex-1 min-w-0 h-40 relative overflow-hidden" ref={plotRef}>
           <div className="absolute inset-y-3 inset-x-0 flex flex-col justify-between pointer-events-none">
             {[0, 1, 2, 3].map(n => (
-              <i key={n} className="h-px bg-slate-100 block w-full" />
               <i key={n} className="h-px bg-slate-100 dark:bg-white/5 block w-full" />
             ))}
           </div>
@@ -411,7 +394,6 @@ export function Chart({ teacher = false }: { teacher?: boolean }) {
           </div>
         </div>
       </div>
-      <div className="flex justify-between pl-9 text-slate-400 text-[10px] mt-2 font-mono">
       <div className="flex justify-between pl-9 text-slate-400 dark:text-slate-500 text-[10px] mt-2 font-mono">
         {[2, 4, 6, 8, 10, 12].map(n => (
           <span key={n}>Week {n}</span>
@@ -459,11 +441,9 @@ export function Select({
         aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className={`appearance-none bg-white border border-slate-200/80 rounded-xl px-3.5 py-2 pr-8 text-xs font-medium text-slate-700 shadow-2xs hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer ${className}`}
         className={`appearance-none bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 pr-8 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs hover:border-slate-300 dark:hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer ${className}`}
       >
         {options.map(x => (
-          <option key={x} value={x}>
           <option key={x} value={x} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
             {x}
           </option>
