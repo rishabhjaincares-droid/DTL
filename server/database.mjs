@@ -6,8 +6,9 @@ import { initialDeadlines, students } from '../src/data.ts';
 import { defaultDraft, initialAssignments, initialTasks } from '../src/teacher-data.ts';
 import { assignment, deadline, list, requireThat, task } from './validation.mjs';
 import { createAcademics } from './academics.mjs';
+import { createPlanner } from './planner.mjs';
 
-export function openDatabase(filename) {
+export function openDatabase(filename, options = {}) {
   if (filename !== ':memory:') mkdirSync(dirname(filename), {recursive:true});
   const db = new DatabaseSync(filename);
   db.exec(`PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;
@@ -44,6 +45,7 @@ export function openDatabase(filename) {
   });
 
   const academics=createAcademics(db,transaction);
+  const planner=createPlanner(db,transaction,options.plannerOptions);
 
   function snapshot(user) {
     const progress=getResource(user.id,'progress',{});
@@ -115,5 +117,5 @@ export function openDatabase(filename) {
     db.prepare("UPDATE meta SET value=value+1 WHERE key='revision'").run();
     return snapshot(user);
   });}
-  return {db,snapshot,update,revision,close:()=>db.close()};
+  return {db,snapshot,update,revision,planner,close:()=>db.close()};
 }

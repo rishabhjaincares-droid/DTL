@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { type Deadline, dateLabel, initialDeadlines, subjects } from './data';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
+import { PlannerPanel } from './PlannerPanel';
 import {
   CalendarDays,
   Sparkles,
@@ -276,33 +277,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
 
       {/* AI Planner Section */}
       <div id="planner">
-        <Panel
-          title="AI Study Planner"
-          subtitle="Smart study blocks arranged to fit your upcoming deadlines."
-          action={
-            <Badge tone="purple">
-              <Sparkles size={12} className="inline mr-1" />
-              AI Plan Active
-            </Badge>
-          }
-        >
-          <div className="space-y-3 mt-2">
-            {Object.entries(studentPlan).map(([id, [time, detail, tag]]) => (
-              <div
-                key={id}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#0c111d]"
-              >
-                <div>
-                  <strong className="text-xs font-semibold text-slate-900 dark:text-white block">{time}</strong>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{detail}</p>
-                </div>
-                <div className="shrink-0">
-                  <Badge tone={tag === 'Teacher' ? 'purple' : tag === 'Personal' ? 'blue' : 'neutral'}>{tag}</Badge>
-                </div>
-              </div>
-            ))}
-          </div>
-        </Panel>
+        <PlannerPanel role="Student" notify={notify} />
       </div>
 
       {editing !== undefined && (
@@ -519,13 +494,6 @@ function DeadlineModal({
     </dialog>
   );
 }
-
-const studentPlan: Record<string, string[]> = {
-  '1': ['16 Feb · 6:00–7:00 PM — Database normalization report', 'Due 17 Feb · Draft the report tonight; proofread before submission.', 'Teacher'],
-  '4': ['17 Feb · 5:00–5:45 PM — Revise trees & graph traversal', 'Personal · Due 18 Feb · Keep your existing study target on track.', 'Personal'],
-  '2': ['18 Feb · 6:00–7:00 PM — Probability problem set', 'Teacher assigned · Due 19 Feb · Leave a short final-check buffer.', 'Teacher'],
-  '5': ['19–22 Feb · Daily focus blocks — Lab, networks & mock', 'Lab due 20 Feb · Networks due 22 Feb · Personal mock due 23 Feb.', 'Mixed']
-};
 
 function deadlineTime(value: string) {
   const [h, m] = value.split(':').map(Number);

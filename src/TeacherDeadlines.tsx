@@ -4,6 +4,7 @@ import { defaultDraft, type Assignment, type AssignmentDraft, type PersonalTask 
 import type { TeacherResources } from './backend';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
 import { DeadlineCalendar } from './Deadlines';
+import { PlannerPanel } from './PlannerPanel';
 import {
   CalendarDays,
   Sparkles,
@@ -471,31 +472,7 @@ export function TeacherDeadlines({
           </div>
 
           <div id="teacher-planner">
-            <Panel
-              title="AI Suggested Planner"
-              subtitle="Balance grading, lesson preparation and class administration."
-              action={<Badge tone="purple">4 steps</Badge>}
-            >
-              <div className="space-y-3 mt-2">
-                {[
-                  ['16 Feb · 3:00–3:45 PM — Review submissions, batch 1', 'Personal · Grading · Start reviewing already-submitted normalization reports.', 'Personal'],
-                  ['17 Feb · 10:00–10:45 AM — Finish review & feedback', 'Personal · Due 17 Feb, 3:00 PM · Finish the remaining review batch.', 'Personal'],
-                  ['17 Feb · 4:00–5:00 PM — Prepare graph algorithms lesson', 'Personal · Due 18 Feb, 9:00 AM · Finalize examples, slides and practice set.', 'Personal'],
-                  ['18 Feb · 11:00–11:30 AM — Review assignment draft', 'Class administration · Check the indexing task before assigning it.', 'Class']
-                ].map(([title, note, tag], index) => (
-                  <div
-                    key={title}
-                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-[#0c111d]"
-                  >
-                    <div>
-                      <strong className="text-xs font-semibold text-slate-900 dark:text-white block">{title}</strong>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{note}</p>
-                    </div>
-                    <Badge tone={tag === 'Personal' ? 'purple' : 'blue'}>{tag}</Badge>
-                  </div>
-                ))}
-              </div>
-            </Panel>
+            <PlannerPanel role="Teacher" notify={notify} />
           </div>
         </div>
       </div>

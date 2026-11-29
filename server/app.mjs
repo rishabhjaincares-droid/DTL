@@ -13,8 +13,8 @@ function bodyOf(request) {
     request.on('error',reject);
   });
 }
-export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:4173','http://localhost:4173']}={}) {
-  const store=openDatabase(filename??':memory:');
+export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5173','http://localhost:5173','http://127.0.0.1:4173','http://localhost:4173'],plannerOptions}={}) {
+  const store=openDatabase(filename??':memory:',{plannerOptions});
   let auth;
   const ready=createAuthentication(store,origins).then(value=>{auth=value;});
   const rate=new Map();
@@ -68,6 +68,13 @@ export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5
       requireThat(user,'Sign in to access your workspace.',401);
       if(request.method==='GET'&&url.pathname==='/api/workspace') return send(response,200,store.snapshot(user));
       if(request.method==='PATCH'&&url.pathname==='/api/workspace') return send(response,200,store.update(user,await bodyOf(request)));
+      if(request.method==='GET'&&url.pathname==='/api/planner') return send(response,200,store.planner.get(user));
+      if(request.method==='POST'&&url.pathname==='/api/planner/generate') return send(response,200,await store.planner.generate(user,store.snapshot(user),await bodyOf(request)));
+      if(request.method==='PUT'&&url.pathname==='/api/planner/preferences') return send(response,200,store.planner.updatePreferences(user,await bodyOf(request)));
+      if(request.method==='PATCH'&&url.pathname.startsWith('/api/planner/blocks/')) {
+        const blockId=decodeURIComponent(url.pathname.slice('/api/planner/blocks/'.length));
+        return send(response,200,store.planner.updateBlock(user,blockId,await bodyOf(request)));
+      }
       if(allowDemo&&match&&request.method==='DELETE'&&url.pathname==='/api/demo/session') {
         store.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(match[1]));
         return send(response,200,{ok:true});
