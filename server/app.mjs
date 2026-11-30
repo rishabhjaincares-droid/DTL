@@ -5,10 +5,10 @@ import { ApiError, requireThat } from './validation.mjs';
 import { createAuthentication } from './auth.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
-function bodyOf(request) {
+function bodyOf(request, maxBytes = 1024 * 1024) {
   return new Promise((resolve,reject)=>{
     let size=0;const chunks=[];let oversized=false;
-    request.on('data',chunk=>{size+=chunk.length;if(size>1024*1024){if(!oversized)reject(new ApiError(413,'Request body is too large.'));oversized=true;return;}if(!oversized)chunks.push(chunk);});
+    request.on('data',chunk=>{size+=chunk.length;if(size>maxBytes){if(!oversized)reject(new ApiError(413,'Request body is too large.'));oversized=true;return;}if(!oversized)chunks.push(chunk);});
     request.on('end',()=>{if(oversized)return;try{resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));}catch{reject(new ApiError(400,'Invalid JSON body.'));}});
     request.on('error',reject);
   });
@@ -26,7 +26,7 @@ export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5
     try {
       await ready;
       const url=new URL(request.url,'http://127.0.0.1');
-      if(request.method==='GET'&&url.pathname==='/api/health') return send(response,200,{ok:true,database:'sqlite',mode:'authenticated',revision:store.revision()});
+      if(request.method==='GET'&&url.pathname==='/api/health') return send(response,200,{ok:true,database:'sqlite',mode:'authenticated'});
       if(!url.pathname.startsWith('/api/')) throw new ApiError(404,'API route not found.');
       if(['POST','PATCH','PUT','DELETE'].includes(request.method)) {
         requireThat(origins.includes(request.headers.origin),'Request origin is not allowed.',403);
@@ -74,6 +74,55 @@ export function createApp({filename,allowDemo=false,origins=['http://127.0.0.1:5
       if(request.method==='PATCH'&&url.pathname.startsWith('/api/planner/blocks/')) {
         const blockId=decodeURIComponent(url.pathname.slice('/api/planner/blocks/'.length));
         return send(response,200,store.planner.updateBlock(user,blockId,await bodyOf(request)));
+      }
+      if(request.method==='GET'&&url.pathname==='/api/courses') return send(response,200,store.courses.getCourses(user));
+      if(request.method==='POST'&&url.pathname==='/api/courses/join') {
+        const body=await bodyOf(request);
+        return send(response,200,store.courses.requestJoin(user,body?.code));
+      }
+      if(request.method==='GET'&&url.pathname==='/api/courses/pending') return send(response,200,store.courses.getPendingRequests(user));
+      if(request.method==='POST'&&url.pathname==='/api/courses/respond') {
+        const body=await bodyOf(request);
+        return send(response,200,store.courses.respondRequest(user,body));
+      }
+      if(request.method==='POST'&&url.pathname==='/api/courses/regenerate-code') {
+        const body=await bodyOf(request);
+        return send(response,200,store.courses.regenerateCode(user,body?.courseId));
+      }
+      if(request.method==='POST'&&url.pathname==='/api/courses/toggle-open') {
+        const body=await bodyOf(request);
+        return send(response,200,store.courses.toggleOpen(user,body?.courseId,body?.isOpen));
+      }
+      if(request.method==='POST'&&url.pathname==='/api/courses/create') {
+        const body=await bodyOf(request);
+        return send(response,201,store.courses.createCourse(user,body));
+      }
+      if(request.method==='GET'&&url.pathname==='/api/materials') return send(response,200,store.materials.listMaterials(user));
+      if(request.method==='POST'&&url.pathname==='/api/materials') {
+        const addr=request.socket.remoteAddress??'anon';
+        const matKey='mat:'+user.id;const now2=Date.now();
+        const prev2=rate.get(matKey);const bucket2=prev2&&now2-prev2.start<60000?prev2:{start:now2,count:0};
+        bucket2.count++;rate.set(matKey,bucket2);requireThat(bucket2.count<=20,'Too many uploads. Try again in a minute.',429);
+        const body=await bodyOf(request, 12 * 1024 * 1024);
+        return send(response,201,store.materials.uploadMaterial(user,body));
+      }
+      if(request.method==='DELETE'&&url.pathname.startsWith('/api/materials/')) {
+        const materialId=decodeURIComponent(url.pathname.slice('/api/materials/'.length));
+        return send(response,200,store.materials.deleteMaterial(user,materialId));
+      }
+      if(request.method==='GET'&&url.pathname.startsWith('/api/materials/')&&url.pathname.endsWith('/download')) {
+        const materialId=decodeURIComponent(url.pathname.slice('/api/materials/'.length,-'/download'.length));
+        const file=store.materials.downloadMaterial(user,materialId);
+        response.writeHead(200,{
+          'Content-Type':file.mimeType,
+          'Content-Disposition':`attachment; filename="${file.fileName.replace(/[^\x20-\x7E]/g,'_').replace(/["\\]/g,'_')}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+          'Content-Length':file.content.length,
+          'Cache-Control':'no-store',
+          'X-Content-Type-Options':'nosniff',
+          'Cross-Origin-Resource-Policy':'same-origin'
+        });
+        response.end(file.content);
+        return;
       }
       if(allowDemo&&match&&request.method==='DELETE'&&url.pathname==='/api/demo/session') {
         store.db.prepare('DELETE FROM sessions WHERE token_hash=?').run(hash(match[1]));

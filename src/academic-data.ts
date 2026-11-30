@@ -1,11 +1,11 @@
 export const assessmentKinds = ['Test 1', 'Test 2', 'Course'] as const;
 export const attendanceSlots = ['09:00–10:00 · Lecture', '11:00–12:00 · Practical', '14:00–15:00 · Tutorial'] as const;
 export type Assessment = {
-  id:string; subject:string; kind:typeof assessmentKinds[number]; published:boolean;
+  id:string; subject:string; className?:string; kind:typeof assessmentKinds[number]; published:boolean;
   scores:Record<string,number|null>;
 };
 export type AttendanceSession = {
-  id:string; subject:string; date:string; slot:typeof attendanceSlots[number];
+  id:string; subject:string; className?:string; date:string; slot:typeof attendanceSlots[number];
   records:Record<string,boolean>;
 };
 export type SubjectRecord = {
@@ -14,7 +14,7 @@ export type SubjectRecord = {
   attended:number; held:number; attendancePercent:number; recovery:number; skippable:number;
 };
 export type AcademicStudent = {
-  id:string; name:string; initials:string; subjects:SubjectRecord[];
+  id:string; name:string; className?:string; initials:string; subjects:SubjectRecord[];
   semesterAverage:number|null; totalEarned:number; totalPossible:number; sgpa:number|null;
   creditsEarned:number; passed:number; attended:number; held:number; attendancePercent:number;
   history:{date:string;subject:string;slot:string;present:boolean}[];

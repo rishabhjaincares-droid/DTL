@@ -2,6 +2,10 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
+try {
+  process.loadEnvFile();
+} catch {}
+
 const root=fileURLToPath(new URL('../',import.meta.url));
 const args=process.argv.slice(2);
 const api=spawn(process.execPath,['--watch',resolve(root,'server/index.mjs')],{cwd:root,stdio:'inherit',windowsHide:true});

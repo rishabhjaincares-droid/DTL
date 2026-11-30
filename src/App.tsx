@@ -9,6 +9,7 @@ import {
   Icon,
   Metrics,
   Panel,
+  Select,
   useStored,
   ThemeProvider,
   useTheme,
@@ -23,6 +24,8 @@ import { TeacherDeadlines } from './TeacherDeadlines';
 import { PaperLibrary, PaperReview, PaperUpload } from './Papers';
 import { AcademicChart, AttendanceTracker, ClassOverview, MarksEntry, StudentAttendance, StudentMarks } from './Records';
 import { AuthGate, type Account } from './Auth';
+import { StudentClassList, TeacherCourseManager } from './CourseManager';
+import { StudentStudyMaterials, TeacherStudyMaterials } from './StudyMaterials';
 import {
   GraduationCap,
   CalendarDays,
@@ -35,22 +38,26 @@ import {
   Clock,
   Sparkles,
   CheckCircle2,
-  AlertTriangle
+  AlertTriangle,
+  BookOpen,
+  KeyRound
 } from 'lucide-react';
 
 type Role = 'Student' | 'Teacher';
 
-const studentNav = ['Dashboard', 'Deadlines', 'Question Papers', 'Marks', 'Attendance', 'Profile'];
+const studentNav = ['Dashboard', 'Deadlines', 'My Classes', 'Study Materials', 'Question Papers', 'Marks', 'Attendance', 'Profile'];
 const teacherNav = [
   'Dashboard',
   'Deadlines Manager',
+  'Class Join Codes',
+  'Study Materials',
   'Question Paper Uploads',
   'Student Marks Entry',
   'Attendance Tracker',
   'Class Overview'
 ];
-const navIcons = ['LayoutDashboard', 'CalendarClock', 'Files', 'ChartNoAxesCombined', 'CalendarCheck', 'UserRound'];
-const teacherIcons = ['LayoutDashboard', 'CalendarClock', 'CloudUpload', 'NotebookPen', 'CalendarCheck', 'UsersRound'];
+const navIcons = ['LayoutDashboard', 'CalendarClock', 'BookOpen', 'Files', 'Files', 'ChartNoAxesCombined', 'CalendarCheck', 'UserRound'];
+const teacherIcons = ['LayoutDashboard', 'CalendarClock', 'KeyRound', 'Files', 'CloudUpload', 'NotebookPen', 'CalendarCheck', 'UsersRound'];
 
 export default function App() {
   return (
@@ -489,6 +496,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     deadlines={deadlines}
                     setDeadlines={setDeadlines}
                     papers={papers}
+                    classes={backend.workspace.classes ?? ['CS 2A']}
                     review={(id: string) => {
                       setReviewId(id);
                       navigate(role === 'Student' ? 'Question Papers' : 'Question Paper Uploads');
@@ -500,8 +508,29 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                   <Deadlines deadlines={deadlines} setDeadlines={setStudentDeadlines} notify={notify} />
                 )}
 
+                {page === 'My Classes' && (
+                  <StudentClassList
+                    courses={(backend.workspace.courses || []) as any}
+                    onJoined={backend.reload}
+                    notify={notify}
+                  />
+                )}
+
                 {page === 'Deadlines Manager' && backend.teacher && (
-                  <TeacherDeadlines resources={backend.teacher} flush={backend.flush} notify={notify} />
+                  <TeacherDeadlines
+                    resources={backend.teacher}
+                    flush={backend.flush}
+                    notify={notify}
+                    classes={backend.workspace.classes}
+                  />
+                )}
+
+                {page === 'Class Join Codes' && (
+                  <TeacherCourseManager
+                    courses={(backend.workspace.courses || []) as any}
+                    notify={notify}
+                    onRefresh={backend.reload}
+                  />
                 )}
 
                 {page === 'Question Papers' && !reviewId && (
@@ -517,7 +546,24 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                 )}
 
                 {page === 'Question Paper Uploads' && (
-                  <PaperUpload papers={papers} setPapers={setPapers} notify={notify} />
+                  <PaperUpload
+                    papers={papers}
+                    setPapers={setPapers}
+                    notify={notify}
+                    classes={backend.workspace.classes}
+                  />
+                )}
+
+                {page === 'Study Materials' && role === 'Student' && (
+                  <StudentStudyMaterials notify={notify} />
+                )}
+
+                {page === 'Study Materials' && role === 'Teacher' && (
+                  <TeacherStudyMaterials
+                    classes={backend.workspace.classes}
+                    courses={(backend.workspace.courses || []) as any}
+                    notify={notify}
+                  />
                 )}
 
                 {page === 'Marks' && (
@@ -533,6 +579,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     saving={backend.saving}
                     notify={notify}
                     onDirtyChange={setAcademicDraftDirty}
+                    classes={backend.workspace.classes}
                   />
                 )}
 
@@ -549,13 +596,18 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     saving={backend.saving}
                     notify={notify}
                     onDirtyChange={setAcademicDraftDirty}
+                    classes={backend.workspace.classes}
                   />
                 )}
 
                 {page === 'Profile' && <Profile user={user} />}
 
                 {page === 'Class Overview' && (
-                  <ClassOverview resources={backend.academic} exportReport={() => exportReport('marks')} />
+                  <ClassOverview
+                    resources={backend.academic}
+                    exportReport={() => exportReport('marks')}
+                    classes={backend.workspace.classes}
+                  />
                 )}
               </>
             )}
@@ -574,6 +626,7 @@ function DashboardView({
   deadlines,
   setDeadlines,
   papers,
+  classes = ['CS 2A'],
   review
 }: {
   user: Account;
@@ -583,27 +636,48 @@ function DashboardView({
   deadlines: typeof initialDeadlines;
   setDeadlines: (d: typeof initialDeadlines) => void;
   papers: typeof initialPapers;
+  classes?: string[];
   review: (id: string) => void;
 }) {
   const teacher = user.role === 'Teacher';
   const student = academic.students[0];
-  const [day, setDay] = useState(0);
+  const [selectedClass, setSelectedClass] = useState('All classes');
 
-  const pendingScores = assessments.filter(a => !a.published).length;
-  const alerts = academic.students.filter(row => row.subjects.some(sub => sub.attendancePercent < 75)).length;
+  const classOptions = [
+    'All classes',
+    ...Array.from(new Set([...classes, ...academic.students.map(s => s.className || 'CS2A')].filter(Boolean)))
+  ];
+  const filteredStudents =
+    !teacher || selectedClass === 'All classes'
+      ? academic.students
+      : academic.students.filter(s => (s.className || 'CS2A') === selectedClass);
+
+  const earned = filteredStudents.reduce((sum, s) => sum + s.totalEarned, 0);
+  const possible = filteredStudents.reduce((sum, s) => sum + s.totalPossible, 0);
+  const classAvg = possible ? `${((earned / possible) * 100).toFixed(1)}%` : '—';
+  const attended = filteredStudents.reduce((sum, s) => sum + s.attended, 0);
+  const held = filteredStudents.reduce((sum, s) => sum + s.held, 0);
+  const classAtt = held ? `${((attended / held) * 100).toFixed(1)}%` : '—';
+
+  const pendingScores = (
+    !teacher || selectedClass === 'All classes'
+      ? assessments
+      : assessments.filter(a => (a.className || 'CS2A') === selectedClass)
+  ).filter(a => !a.published).length;
+  const alerts = filteredStudents.filter(row => row.subjects.some(sub => sub.attendancePercent < 75)).length;
 
   const metrics = teacher
     ? [
         {
           label: 'Class assessment average',
-          value: '84.6%',
-          note: 'Calculated across 8 student records',
+          value: classAvg,
+          note: `Calculated across ${filteredStudents.length} student records`,
           icon: 'ChartNoAxesCombined1',
           tone: 'muted'
         },
         {
           label: 'Overall class attendance',
-          value: '88.3%',
+          value: classAtt,
           note: 'Recorded attendance sessions',
           icon: 'CalendarCheck',
           tone: 'muted'
@@ -662,6 +736,11 @@ function DashboardView({
         eyebrow="YOUR DASHBOARD"
         title={`Welcome back, ${user.name.split(' ')[0]}.`}
         subtitle="Here is where you stand today across classes, deadlines, and progress."
+        action={
+          teacher ? (
+            <Select label="Class section" value={selectedClass} onChange={setSelectedClass} options={classOptions} />
+          ) : undefined
+        }
       />
 
       <Metrics items={metrics} />
@@ -684,6 +763,7 @@ function DashboardView({
             {teacher ? (
               <div className="space-y-3">
                 {[
+                  ['Class join codes & student requests', 'Manage join codes and approve pending student requests', 'Class Join Codes'],
                   ['Review assessment scores', 'Your assigned subjects · Database records', 'Student Marks Entry'],
                   ['Release completed test paper', 'Data Structures · Unit Test 3', 'Question Paper Uploads'],
                   [`Check in with ${alerts} students`, 'Attendance below 75% in at least one subject', 'Class Overview']
@@ -741,7 +821,7 @@ function DashboardView({
             title={teacher ? 'Class academic distribution' : 'Your performance curve'}
             subtitle={teacher ? 'Calculated assessment averages' : 'Assessment trends over time'}
           >
-            <AcademicChart students={academic.students} />
+            <AcademicChart students={filteredStudents} />
           </Panel>
         </div>
 
@@ -749,9 +829,11 @@ function DashboardView({
         <div className="lg:col-span-5 space-y-6">
           <Panel
             title="Today's schedule"
-            subtitle="Monday, 16 Feb · 3 sessions scheduled"
+            subtitle={`${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · 3 sessions scheduled`}
             action={
-              <span className="text-xs font-mono text-slate-400 dark:text-slate-500">CS 2A</span>
+              <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
+                {teacher ? (selectedClass === 'All classes' ? `${Math.max(1, classOptions.length - 1)} classes` : selectedClass) : (student?.className || 'CS 2A')}
+              </span>
             }
           >
             <div className="space-y-3 mt-1">
@@ -775,12 +857,20 @@ function DashboardView({
                 </div>
               ))}
             </div>
-            {teacher && (
+            {teacher ? (
               <button
                 onClick={() => navigate('Attendance Tracker')}
                 className="w-full mt-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
               >
                 Take attendance
+              </button>
+            ) : (
+              <button
+                onClick={() => navigate('My Classes')}
+                className="w-full mt-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-900/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+              >
+                <BookOpen size={13} />
+                <span>Manage Enrolled Classes</span>
               </button>
             )}
           </Panel>

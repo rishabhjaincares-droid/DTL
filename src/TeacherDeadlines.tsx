@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { dateLabel, students, subjects } from './data';
+import { dateLabel, students, subjects, getIsoDate } from './data';
 import { defaultDraft, type Assignment, type AssignmentDraft, type PersonalTask } from './teacher-data';
 import type { TeacherResources } from './backend';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
@@ -24,20 +24,32 @@ const source = '4-61156';
 export function TeacherDeadlines({
   resources,
   flush,
-  notify
+  notify,
+  classes = ['CS 2A']
 }: {
   resources: TeacherResources;
   flush: () => void;
   notify: (message: string) => void;
+  classes?: string[];
 }) {
   const { tasks, setTasks, assignments, setAssignments, draft, setDraft } = resources;
   const [filter, setFilter] = useState('All');
+  const [selectedClass, setSelectedClass] = useState('All classes');
   const [editingTask, setEditingTask] = useState<PersonalTask | null | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const shownAssignments = assignments.filter(item =>
-    filter === 'All' ? true : filter === 'Completed' ? item.closed : !item.closed
-  );
+  const availableClasses = Array.from(
+    new Set([...classes, ...assignments.map(item => item.className || 'CS 2A')])
+  ).filter(Boolean);
+  if (!availableClasses.length) availableClasses.push('CS 2A');
+
+  const classFilterOptions = ['All classes', ...availableClasses];
+
+  const shownAssignments = assignments.filter(item => {
+    const statusMatch = filter === 'All' ? true : filter === 'Completed' ? item.closed : !item.closed;
+    const classMatch = selectedClass === 'All classes' || (item.className || 'CS 2A') === selectedClass;
+    return statusMatch && classMatch;
+  });
 
   const changeDraft = (value: Partial<AssignmentDraft>) => setDraft(current => ({ ...current, ...value }));
   const goTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -80,7 +92,7 @@ export function TeacherDeadlines({
         onClick: () => setEditingTask(task)
       })),
     ...assignments
-      .filter(item => !item.closed)
+      .filter(item => !item.closed && (selectedClass === 'All classes' || (item.className || 'CS 2A') === selectedClass))
       .map(item => ({
         id: item.id,
         date: item.date,
@@ -313,14 +325,17 @@ export function TeacherDeadlines({
                   ))}
                 </div>
 
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 text-xs font-medium text-slate-700 dark:text-slate-300 flex items-center justify-between">
-                  <span>CS 2A · Semester 4</span>
-                  <ChevronDown size={14} className="text-slate-400" />
-                </div>
+                <Select
+                  label="Class section"
+                  value={draft.className || availableClasses[0]}
+                  options={availableClasses}
+                  onChange={className => changeDraft({ className })}
+                  className="w-full text-xs"
+                />
 
                 {draft.audience === 'Entire class' ? (
                   <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
-                    <span className="font-medium">All 42 enrolled students in CS 2A</span>
+                    <span className="font-medium">All enrolled students in {draft.className || availableClasses[0]}</span>
                     <Badge tone="purple">Selected</Badge>
                   </div>
                 ) : (
@@ -400,14 +415,14 @@ export function TeacherDeadlines({
         <div className="lg:col-span-5 space-y-6">
           <Panel
             title="Published assignments"
-            subtitle="CS 2A · Common deadlines"
+            subtitle={`${selectedClass === 'All classes' ? 'All classes' : selectedClass} · Common deadlines`}
             action={
-              <button className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => setFilter('All')}>
+              <button className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline" onClick={() => { setFilter('All'); setSelectedClass('All classes'); }}>
                 All →
               </button>
             }
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div className="inline-flex items-center bg-slate-100 dark:bg-white/10 p-1 rounded-xl text-xs">
                 {['All', 'Active', 'Completed'].map(value => (
                   <button
@@ -421,7 +436,15 @@ export function TeacherDeadlines({
                   </button>
                 ))}
               </div>
-              <small className="text-xs text-slate-400 dark:text-slate-500">{shownAssignments.length} assignments</small>
+              <div className="flex items-center gap-2">
+                <Select
+                  label="Class section"
+                  value={selectedClass}
+                  options={classFilterOptions}
+                  onChange={setSelectedClass}
+                />
+                <small className="text-xs text-slate-400 dark:text-slate-500">{shownAssignments.length} assignments</small>
+              </div>
             </div>
 
             <div className="space-y-3">
@@ -434,11 +457,11 @@ export function TeacherDeadlines({
                     <div>
                       <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{assignment.title}</strong>
                       <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {assignment.subject} · {dateLabel(assignment.date)}, {formatTime(assignment.time)}
+                        {assignment.className || 'CS 2A'} · {assignment.subject} · {dateLabel(assignment.date)}, {formatTime(assignment.time)}
                       </small>
                     </div>
                     <Badge tone={assignment.closed ? 'green' : 'amber'}>
-                      {assignment.closed ? 'Closed' : assignment.date === '2026-02-17' ? 'Due tomorrow' : 'Active'}
+                      {assignment.closed ? 'Closed' : assignment.date === getIsoDate(1) ? 'Due tomorrow' : 'Active'}
                     </Badge>
                   </div>
 
@@ -523,7 +546,7 @@ function TaskEditor({
       title: '',
       notes: '',
       category: 'Grading',
-      date: '2026-02-18',
+      date: getIsoDate(2),
       time: '15:00',
       done: false
     }

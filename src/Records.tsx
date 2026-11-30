@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dateLabel, downloadText, subjects } from './data';
+import { dateLabel, downloadText, subjects, getIsoDate } from './data';
 import {
   assessmentKinds,
   attendanceSlots,
@@ -34,7 +34,7 @@ const person = (student: AcademicStudent) => (
     </span>
     <div>
       <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{student.name}</strong>
-      <small className="block text-[11px] text-slate-500 dark:text-slate-400">{student.id} · CS 2A</small>
+      <small className="block text-[11px] text-slate-500 dark:text-slate-400">{student.id} · {student.className || 'CS 2A'}</small>
     </div>
   </div>
 );
@@ -353,19 +353,39 @@ export function AttendanceTracker({
   resources,
   saving,
   notify,
-  onDirtyChange
+  onDirtyChange,
+  classes = []
 }: {
   resources: AcademicResources;
   saving: boolean;
   notify: (msg: string) => void;
   onDirtyChange: (dirty: boolean) => void;
+  classes?: string[];
 }) {
   const roster = resources.data.students;
+  const [selectedClass, setSelectedClass] = useState('All classes');
   const [subject, setSubject] = useState(resources.data.teachableSubjects[0]);
-  const [date, setDate] = useState('2026-02-16');
+  const [date, setDate] = useState(getIsoDate(0));
   const [slot, setSlot] = useState<string>(attendanceSlots[0]);
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Record<string, boolean | null>>>({});
+
+  const classOptions = [
+    'All classes',
+    ...Array.from(
+      new Set(
+        [
+          ...classes,
+          ...roster.map(s => s.className || 'CS2A'),
+          ...resources.attendanceSessions.map(s => s.className || 'CS2A')
+        ].filter(Boolean)
+      )
+    )
+  ];
+  const filteredRoster =
+    selectedClass === 'All classes'
+      ? roster
+      : roster.filter(student => (student.className || 'CS2A') === selectedClass);
 
   const id = attendanceSessionId(
     subjects.indexOf(subject),
@@ -426,6 +446,7 @@ export function AttendanceTracker({
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-2 bg-slate-100/60 dark:bg-white/5 rounded-2xl border border-slate-200/60 dark:border-white/10">
         <div className="flex items-center gap-3 flex-wrap">
+          <Select label="Class section" value={selectedClass} onChange={setSelectedClass} options={classOptions} />
           <Select label="Subject" value={subject} onChange={setSubject} options={resources.data.teachableSubjects} />
           <Select label="Session slot" value={slot} onChange={setSlot} options={[...attendanceSlots]} />
           <input
@@ -459,7 +480,7 @@ export function AttendanceTracker({
 
       <Panel
         title={`${subject} · ${slot}`}
-        subtitle={`${dateLabel(date)} · ${present} / ${roster.length} students present`}
+        subtitle={`${dateLabel(date)} · ${selectedClass} · ${filteredRoster.filter(s => record[s.id] === true).length} / ${filteredRoster.length} students present`}
         action={
           <Badge tone={dirty || pending ? 'amber' : 'green'}>
             {saving ? 'Saving…' : dirty ? 'Draft · Unsaved changes' : saved ? 'Saved in database' : 'Not recorded'}
@@ -487,7 +508,7 @@ export function AttendanceTracker({
               </tr>
             </thead>
             <tbody>
-              {roster
+              {filteredRoster
                 .filter(student => (student.name + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
                 .map(student => {
                   const row = student.subjects.find(item => item.subject === subject)!;
@@ -540,17 +561,37 @@ export function MarksEntry({
   resources,
   saving,
   notify,
-  onDirtyChange
+  onDirtyChange,
+  classes = []
 }: {
   resources: AcademicResources;
   saving: boolean;
   notify: (msg: string) => void;
   onDirtyChange: (dirty: boolean) => void;
+  classes?: string[];
 }) {
+  const [selectedClass, setSelectedClass] = useState('All classes');
   const [subject, setSubject] = useState(resources.data.teachableSubjects[0]);
   const [kind, setKind] = useState<string>(assessmentKinds[1]);
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Assessment>>({});
+
+  const classOptions = [
+    'All classes',
+    ...Array.from(
+      new Set(
+        [
+          ...classes,
+          ...resources.data.students.map(s => s.className || 'CS2A'),
+          ...resources.assessments.map(a => a.className || 'CS2A')
+        ].filter(Boolean)
+      )
+    )
+  ];
+  const filteredStudents =
+    selectedClass === 'All classes'
+      ? resources.data.students
+      : resources.data.students.filter(student => (student.className || 'CS2A') === selectedClass);
 
   const saved = resources.assessments.find(item => item.subject === subject && item.kind === kind)!;
   const draft = drafts[saved?.id] ?? saved;
@@ -575,7 +616,9 @@ export function MarksEntry({
     return () => onDirtyChange(false);
   }, [anyDirty, onDirtyChange]);
 
-  const graded = draft ? Object.values(draft.scores).filter((n): n is number => n !== null) : [];
+  const graded = draft
+    ? filteredStudents.filter(student => draft.scores[student.id] !== null && draft.scores[student.id] !== undefined)
+    : [];
   const change = (value: Partial<Assessment>) => {
     if (!saved || !draft) return;
     setDrafts(current => ({ ...current, [saved.id]: { ...draft, ...value } }));
@@ -587,11 +630,12 @@ export function MarksEntry({
         eyebrow="STUDENT MARKS ENTRY"
         title="Make every result count."
         subtitle="Save class scores and control which assessments students can see."
-        action={<Badge tone="purple">CS 2A · Semester 4</Badge>}
+        action={<Badge tone="purple">{selectedClass === 'All classes' ? 'All classes' : selectedClass}</Badge>}
       />
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 p-2 bg-slate-100/60 dark:bg-white/5 rounded-2xl border border-slate-200/60 dark:border-white/10">
         <div className="flex items-center gap-3 flex-wrap">
+          <Select label="Class section" value={selectedClass} onChange={setSelectedClass} options={classOptions} />
           <Select label="Subject" value={subject} onChange={setSubject} options={resources.data.teachableSubjects} />
           <Select label="Assessment" value={kind} onChange={setKind} options={[...assessmentKinds]} />
         </div>
@@ -636,7 +680,7 @@ export function MarksEntry({
 
       <Panel
         title={`${subject} · ${kind}`}
-        subtitle={`${graded.length} / ${resources.data.students.length} students graded · Maximum 50 marks`}
+        subtitle={`${graded.length} / ${filteredStudents.length} students graded · Maximum 50 marks`}
         action={
           <Badge tone={dirty ? 'amber' : 'green'}>
             {saving ? 'Saving…' : dirty ? 'Unsaved changes' : 'Saved in database'}
@@ -665,7 +709,7 @@ export function MarksEntry({
               </tr>
             </thead>
             <tbody>
-              {resources.data.students
+              {filteredStudents
                 .filter(student => (student.name + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
                 .map(student => {
                   const value = draft?.scores[student.id] ?? null;
@@ -712,16 +756,29 @@ export function MarksEntry({
 
 export function ClassOverview({
   resources,
-  exportReport
+  exportReport,
+  classes = []
 }: {
   resources: AcademicResources;
   exportReport: () => void;
+  classes?: string[];
 }) {
+  const [selectedClass, setSelectedClass] = useState('All classes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All students');
   const [sort, setSort] = useState('Roll number');
 
-  const students = resources.data.students;
+  const classOptions = [
+    'All classes',
+    ...Array.from(
+      new Set([...classes, ...resources.data.students.map(s => s.className || 'CS2A')].filter(Boolean))
+    )
+  ];
+
+  const students =
+    selectedClass === 'All classes'
+      ? resources.data.students
+      : resources.data.students.filter(s => (s.className || 'CS2A') === selectedClass);
   const earned = sum(students.map(s => s.totalEarned));
   const possible = sum(students.map(s => s.totalPossible));
   const attended = sum(students.map(s => s.attended));
@@ -743,17 +800,20 @@ export function ClassOverview({
       <Heading
         eyebrow="CLASS OVERVIEW"
         title="A clearer picture of your class."
-        subtitle="Calculated academic progress and attendance for the enrolled demo roster."
+        subtitle="Calculated academic progress and attendance across your classes."
         action={
-          <Magnet padding={10} magnetStrength={2}>
-            <button
-              onClick={exportReport}
-              className="px-4 py-2 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all flex items-center gap-1.5"
-            >
-              <Download size={13} />
-              <span>Export report</span>
-            </button>
-          </Magnet>
+          <div className="flex items-center gap-3">
+            <Select label="Class section" value={selectedClass} onChange={setSelectedClass} options={classOptions} />
+            <Magnet padding={10} magnetStrength={2}>
+              <button
+                onClick={exportReport}
+                className="px-4 py-2 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all flex items-center gap-1.5"
+              >
+                <Download size={13} />
+                <span>Export report</span>
+              </button>
+            </Magnet>
+          </div>
         }
       />
 
@@ -826,7 +886,7 @@ export function ClassOverview({
 
       <Panel
         title="Student roster"
-        subtitle={`${students.length} enrolled demo students · Computer Science · Section A`}
+        subtitle={`${students.length} enrolled students · ${selectedClass === 'All classes' ? 'All classes' : selectedClass}`}
         action={
           <button
             className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"

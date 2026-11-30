@@ -122,7 +122,7 @@ function buildPlanningContext(snapshot, preferences, lockedBlocks, instruction, 
       lockedBlocks: lockedBlocks.map(b => ({ title: b.title, date: b.date, startTime: b.startTime, durationMinutes: b.durationMinutes })),
       openTasks: openTasks.map(t => ({ id: t.id, title: t.title, category: t.category, date: t.date, time: t.time, notes: t.notes })),
       activeAssignments: activeAssignments.map(a => ({ id: a.id, title: a.title, subject: a.subject, date: a.date, submitted: a.submitted, total: a.total })),
-      atRiskStudents: atRiskStudents.map(s => ({ name: s.name, average: s.average, attendance: s.attendance }))
+      atRiskStudents: atRiskStudents.map((s, i) => ({ label: `Student ${String.fromCharCode(65 + i)}`, average: s.average, attendance: s.attendance }))
     };
   }
 
@@ -267,7 +267,7 @@ export function generateDeterministicPlan(context) {
         dueDate: addDays(referenceDate, 2),
         priorityScore: 80,
         tag: 'Class',
-        rationale: `${context.atRiskStudents.map(s => s.name.split(' ')[0]).join(', ')} below 75% average or attendance.`,
+        rationale: `${context.atRiskStudents.map((s, i) => (s.label || String.fromCharCode(65 + i))).join(', ')} below 75% average or attendance.`,
         microSteps: ['Review attendance & test trends', 'Assign targeted practice set']
       });
     }
@@ -395,7 +395,7 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
   }
 
   function updateBlock(user, blockId, patch) {
-    requireThat(typeof blockId === 'string' && blockId.length > 0, 'Block ID is required.');
+    requireThat(typeof blockId === 'string' && blockId.length > 0 && blockId.length <= 128, 'Block ID is required.');
     return transaction(() => {
       const current = getState(user.id);
       const idx = current.blocks.findIndex(b => b.id === blockId);
@@ -425,7 +425,7 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
     const instruction = typeof body.instruction === 'string' ? body.instruction.trim().slice(0, 300) : '';
     const referenceDate = typeof body.referenceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.referenceDate)
       ? body.referenceDate
-      : '2026-02-16';
+      : new Date().toISOString().slice(0, 10);
     const current = getState(user.id);
     const preferences = body.preferences ? normalizePreferences(body.preferences) : current.preferences;
     const preserved = current.blocks.filter(b => b.locked || b.status === 'completed');

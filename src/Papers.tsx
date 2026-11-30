@@ -12,7 +12,8 @@ import {
   Clock,
   CheckCircle2,
   AlertCircle,
-  FileCheck
+  FileCheck,
+  ChevronDown
 } from 'lucide-react';
 
 type Notify = (s: string) => void;
@@ -143,6 +144,7 @@ export function PaperLibrary({
   const [subject, setSubject] = useState('All subjects');
   const [year, setYear] = useState('All years');
   const [history, setHistory] = useState(false);
+  const [openReview, setOpenReview] = useState<string | null>(subjects[0]);
 
   const visible = papers.filter(
     p => (subject === 'All subjects' || p.subject === subject) && (year === 'All years' || p.year === year)
@@ -338,74 +340,125 @@ export function PaperLibrary({
         </div>
 
         {/* Right Stack: Topic Analysis (5 cols) */}
-        <div className="lg:col-span-5 space-y-6">
-          {subjects
-            .filter(s => subject === 'All subjects' || s === subject)
-            .map(s => {
-              const i = subjects.indexOf(s);
-              const content = reviewContent[i];
-              return (
-                <Panel title={s + ' review'} subtitle={content.subtitle} key={s}>
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                      <span>Performance</span>
-                      <strong className="text-indigo-600 dark:text-indigo-400 font-bold font-mono">{content.performance}%</strong>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                      <span>{i < 2 ? 'Weak topics' : 'Suggested focus'}</span>
-                      <strong className="text-slate-900 dark:text-white font-semibold">{content.weak}</strong>
-                    </div>
-                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                      <span>Recommended review</span>
-                      <strong className="text-slate-900 dark:text-white font-semibold">{content.minutes} min</strong>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-white/10">
-                    {content.topics.map(topic => (
-                      <div key={topic.name} className="space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <strong className="font-semibold text-slate-900 dark:text-white">{topic.name}</strong>
-                          <span className={`text-[11px] font-semibold ${i < 2 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
-                            {topic.change}
+        <div className="lg:col-span-5">
+          <Panel
+            title="Subject review"
+            subtitle={subject === 'All subjects' ? 'Click a subject to expand its analysis' : subjects.find(s => s === subject) ? reviewContent[subjects.indexOf(subject)].subtitle : ''}
+          >
+            <div className="space-y-1">
+              {subjects
+                .filter(s => subject === 'All subjects' || s === subject)
+                .map(s => {
+                  const i = subjects.indexOf(s);
+                  const content = reviewContent[i];
+                  const isOpen = subject !== 'All subjects' ? true : openReview === s;
+                  const initials = s.split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase();
+                  return (
+                    <div key={s} className="rounded-xl border border-slate-100 dark:border-white/10 overflow-hidden">
+                      {/* Accordion header — always visible */}
+                      <button
+                        className={`w-full flex items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
+                          isOpen
+                            ? 'bg-indigo-50/80 dark:bg-indigo-950/40'
+                            : 'bg-white dark:bg-[#101625] hover:bg-slate-50 dark:hover:bg-white/5'
+                        }`}
+                        onClick={() => {
+                          if (subject === 'All subjects') setOpenReview(isOpen ? null : s);
+                        }}
+                        aria-expanded={isOpen}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="w-7 h-7 rounded-lg bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 font-bold text-[10px] flex items-center justify-center shrink-0">
+                            {initials}
                           </span>
+                          <div className="min-w-0">
+                            <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">{s}</strong>
+                            <span className="block text-[10px] text-slate-500 dark:text-slate-400">Performance: {content.performance}%</span>
+                          </div>
                         </div>
-                        {topic.percent !== undefined && (
-                          <div className="h-1.5 w-full bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className="w-16 h-1.5 bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
                             <div
-                              className={`h-full rounded-full ${topic.percent < 50 ? 'bg-rose-500 dark:bg-rose-400' : 'bg-indigo-600 dark:bg-indigo-500'}`}
-                              style={{ width: `${topic.percent}%` }}
+                              className={`h-full rounded-full ${content.performance < 65 ? 'bg-rose-500' : 'bg-indigo-500'}`}
+                              style={{ width: `${content.performance}%` }}
                             />
                           </div>
-                        )}
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500">{topic.note}</p>
-                      </div>
-                    ))}
-                  </div>
+                          {subject === 'All subjects' && (
+                            <ChevronDown
+                              size={14}
+                              className={`text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                            />
+                          )}
+                        </div>
+                      </button>
 
-                  <div className="mt-4 p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-xs text-indigo-900 dark:text-indigo-200">
-                    <strong className="block font-bold">Targeted review plan</strong>
-                    <p className="text-[11px] text-indigo-800/80 dark:text-indigo-300/80 mt-0.5">{content.plan}</p>
-                  </div>
+                      {/* Expanded body */}
+                      {isOpen && (
+                        <div className="px-3.5 pb-4 pt-3 bg-white dark:bg-[#101625] border-t border-slate-100 dark:border-white/10 space-y-4">
+                          {/* Stats row */}
+                          <div className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                              <span>{i < 2 ? 'Weak topics' : 'Suggested focus'}</span>
+                              <strong className="text-slate-900 dark:text-white font-semibold">{content.weak}</strong>
+                            </div>
+                            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
+                              <span>Recommended review</span>
+                              <strong className="text-slate-900 dark:text-white font-semibold">{content.minutes} min</strong>
+                            </div>
+                          </div>
 
-                  <Magnet padding={8} magnetStrength={2}>
-                    <button
-                      className="w-full mt-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5"
-                      onClick={() => {
-                        const paper = papers.find(
-                          p => p.subject === s && p.type === 'Recent test' && p.released && p.completed
-                        );
-                        if (paper) review(paper.id);
-                        else notify('No released assessment with question-level scores is available for ' + s + '.');
-                      }}
-                    >
-                      <span>Review {s}</span>
-                      <ArrowRight size={13} />
-                    </button>
-                  </Magnet>
-                </Panel>
-              );
-            })}
+                          {/* Topics */}
+                          <div className="space-y-3 pt-3 border-t border-slate-100 dark:border-white/10">
+                            {content.topics.map((topic: { name: string; change: string; percent?: number; note: string }) => (
+                              <div key={topic.name} className="space-y-1">
+                                <div className="flex items-center justify-between text-xs">
+                                  <strong className="font-semibold text-slate-900 dark:text-white">{topic.name}</strong>
+                                  <span className={`text-[11px] font-semibold ${i < 2 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                    {topic.change}
+                                  </span>
+                                </div>
+                                {topic.percent !== undefined && (
+                                  <div className="h-1.5 w-full bg-slate-200 dark:bg-white/10 rounded-full overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full ${topic.percent < 50 ? 'bg-rose-500 dark:bg-rose-400' : 'bg-indigo-600 dark:bg-indigo-500'}`}
+                                      style={{ width: `${topic.percent}%` }}
+                                    />
+                                  </div>
+                                )}
+                                <p className="text-[10px] text-slate-400 dark:text-slate-500">{topic.note}</p>
+                              </div>
+                            ))}
+                          </div>
+
+                          {/* Plan */}
+                          <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50">
+                            <strong className="block text-xs font-bold text-indigo-900 dark:text-indigo-200">Targeted review plan</strong>
+                            <p className="text-[11px] text-indigo-800/80 dark:text-indigo-300/80 mt-0.5">{content.plan}</p>
+                          </div>
+
+                          {/* CTA */}
+                          <Magnet padding={8} magnetStrength={2}>
+                            <button
+                              className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5"
+                              onClick={() => {
+                                const paper = papers.find(
+                                  p => p.subject === s && p.type === 'Recent test' && p.released && p.completed
+                                );
+                                if (paper) review(paper.id);
+                                else notify('No released assessment with question-level scores is available for ' + s + '.');
+                              }}
+                            >
+                              <span>Review {s}</span>
+                              <ArrowRight size={13} />
+                            </button>
+                          </Magnet>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+            </div>
+          </Panel>
         </div>
       </div>
     </div>
@@ -596,20 +649,29 @@ export function PaperReview({ paper, back, notify }: { paper: Paper; back: () =>
 export function PaperUpload({
   papers,
   setPapers,
-  notify
+  notify,
+  classes = ['CS 2A']
 }: {
   papers: Paper[];
   setPapers: (p: Paper[]) => void;
   notify: Notify;
+  classes?: string[];
 }) {
+  const availableClasses = Array.from(
+    new Set([...classes, ...papers.map(p => p.className || 'CS 2A')])
+  ).filter(Boolean);
+  if (!availableClasses.length) availableClasses.push('CS 2A');
+
   const [type, setType] = useState<Paper['type']>('Recent test');
   const [subject, setSubject] = useState(subjects[0]);
+  const [className, setClassName] = useState(availableClasses[0]);
   const [year, setYear] = useState('2026');
   const [title, setTitle] = useState('Unit Test 3');
   const [file, setFile] = useState<File | null>(null);
   const [completed, setCompleted] = useState(true);
   const [released, setReleased] = useState(false);
   const [filter, setFilter] = useState('All subjects');
+  const [classFilter, setClassFilter] = useState('All classes');
   const [busy, setBusy] = useState(false);
 
   const acceptFile = (candidate: File | undefined) => {
@@ -648,6 +710,7 @@ export function PaperUpload({
         {
           id,
           subject,
+          className,
           title: title.trim(),
           year,
           type,
@@ -773,7 +836,13 @@ export function PaperUpload({
                 </div>
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Class *</label>
-                  <input readOnly value="CS 2A" className="w-full text-xs bg-slate-50 dark:bg-white/5 cursor-default text-slate-700 dark:text-slate-300" />
+                  <Select
+                    label="Class section"
+                    value={className}
+                    onChange={setClassName}
+                    options={availableClasses}
+                    className="w-full text-xs"
+                  />
                 </div>
               </div>
 
@@ -854,7 +923,7 @@ export function PaperUpload({
             subtitle="Manage the library and student access."
             action={<Badge tone="purple">{papers.length} papers</Badge>}
           >
-            <div className="mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
               <Select
                 value={filter}
                 onChange={setFilter}
@@ -862,11 +931,22 @@ export function PaperUpload({
                 options={['All subjects', ...subjects]}
                 className="w-full text-xs"
               />
+              <Select
+                value={classFilter}
+                onChange={setClassFilter}
+                label="Uploaded paper class"
+                options={['All classes', ...availableClasses]}
+                className="w-full text-xs"
+              />
             </div>
 
             <div className="space-y-3">
               {papers
-                .filter(p => filter === 'All subjects' || p.subject === filter)
+                .filter(
+                  p =>
+                    (filter === 'All subjects' || p.subject === filter) &&
+                    (classFilter === 'All classes' || (p.className || 'CS 2A') === classFilter)
+                )
                 .map(p => (
                   <div
                     key={p.id}
@@ -877,7 +957,7 @@ export function PaperUpload({
                         {p.subject} · {p.title}
                       </strong>
                       <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                        {p.type} · CS 2A · {p.year}
+                        {p.type} · {p.className || 'CS 2A'} · {p.year}
                         {p.file ? ' · ' + p.file : ''}
                       </small>
                     </div>

@@ -1,5 +1,10 @@
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+try {
+  process.loadEnvFile();
+} catch {}
+
 import { createApp } from './app.mjs';
 
 if(process.env.NODE_ENV==='production'&&((process.env.BETTER_AUTH_SECRET?.length??0)<32||!process.env.BETTER_AUTH_URL?.startsWith('https://'))) throw new Error('Production authentication requires a 32+ character BETTER_AUTH_SECRET and an HTTPS BETTER_AUTH_URL.');

@@ -40,7 +40,8 @@ import {
   AlertCircle,
   FileCheck,
   Sun,
-  Moon
+  Moon,
+  KeyRound
 } from 'lucide-react';
 
 export { SpotlightCard, CountUp, BlurText, ShinyText, ClickSpark, Magnet, GradientText, DecryptedText };
@@ -143,7 +144,10 @@ export function Icon({ name, source, className = '' }: { name: string; source?: 
     case 'CloudUpload':
       return <CloudUpload {...iconProps} />;
     case 'NotebookPen':
+    case 'BookOpen':
       return <BookOpen {...iconProps} />;
+    case 'KeyRound':
+      return <KeyRound {...iconProps} />;
     case 'CircleCheck':
       return <CheckCircle2 {...iconProps} />;
     case 'Clock':
@@ -436,12 +440,12 @@ export function Select({
   className?: string;
 }) {
   return (
-    <div className="relative inline-block">
+    <div className={`relative ${className.includes('w-full') ? 'block w-full' : 'inline-block'}`}>
       <select
         aria-label={label}
         value={value}
         onChange={e => onChange(e.target.value)}
-        className={`appearance-none bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 pr-8 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs hover:border-slate-300 dark:hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer ${className}`}
+        className={`appearance-none bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 pr-9 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs hover:border-slate-300 dark:hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer ${className}`}
       >
         {options.map(x => (
           <option key={x} value={x} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">
@@ -449,7 +453,7 @@ export function Select({
           </option>
         ))}
       </select>
-      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-slate-400">
+      <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5 pl-1 text-slate-400">
         <svg className="w-3.5 h-3.5 fill-current" viewBox="0 0 20 20">
           <path d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" />
         </svg>

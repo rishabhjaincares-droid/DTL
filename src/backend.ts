@@ -3,6 +3,36 @@ import type { Deadline } from './data';
 import type { Assignment, AssignmentDraft, PersonalTask } from './teacher-data';
 import type { AcademicSnapshot, Assessment, AttendanceSession } from './academic-data';
 
+export type TeacherCourse = {
+  id: string;
+  subject: string;
+  className: string;
+  joinCode: string;
+  isOpen: boolean;
+  enrolledCount: number;
+  pendingCount: number;
+  createdAt: number;
+};
+
+export type StudentCourse = {
+  courseId: string;
+  subject: string;
+  className: string;
+  teacherName: string;
+  status: 'pending' | 'approved' | 'rejected';
+  requestedAt: number;
+  respondedAt: number | null;
+};
+
+export type PendingRequest = {
+  courseId: string;
+  studentId: string;
+  studentName: string;
+  subject: string;
+  className: string;
+  requestedAt: number;
+};
+
 export type Workspace = {
   revision:number;
   user:{id:string;role:'Student'|'Teacher';name:string};
@@ -10,6 +40,8 @@ export type Workspace = {
   assignments:Assignment[];
   tasks:PersonalTask[];
   draft:AssignmentDraft|null;
+  courses?: (TeacherCourse | StudentCourse)[];
+  classes?: string[];
   academics:AcademicSnapshot;
   attendanceSessions:AttendanceSession[];
   assessments:Assessment[];
@@ -85,6 +117,7 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
       if(generation.current!==epoch)return;
       base.current=result;view.current={...result,...pending.current};setWorkspace(view.current);
       setError('');setConflict(false);
+      try{localStorage.removeItem('scholarly:unsaved-backend:'+role);}catch{/* ignore */}
     }catch(problem){
       if(generation.current!==epoch)return;
       pending.current={...changes,...pending.current};failed.current=true;
@@ -126,4 +159,98 @@ export function useBackendWorkspace(role:'Student'|'Teacher'){
       draft:workspace.draft,setDraft:(value:AssignmentDraft|((current:AssignmentDraft)=>AssignmentDraft))=>setResource('draft',value as AssignmentDraft|((current:AssignmentDraft|null)=>AssignmentDraft)),
     } satisfies TeacherResources:null,
   };
+}
+
+export async function joinCourse(code: string): Promise<StudentCourse> {
+  return request<StudentCourse>('/courses/join', undefined, { code });
+}
+
+export async function fetchPendingRequests(): Promise<PendingRequest[]> {
+  return request<PendingRequest[]>('/courses/pending');
+}
+
+export async function respondCourseRequest(courseId: string, studentId: string, action: 'approve' | 'reject'): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/courses/respond', undefined, { courseId, studentId, action });
+}
+
+export async function regenerateCourseCode(courseId: string): Promise<{ courseId: string; joinCode: string }> {
+  return request<{ courseId: string; joinCode: string }>('/courses/regenerate-code', undefined, { courseId });
+}
+
+export async function toggleCourseOpen(courseId: string, isOpen: boolean): Promise<{ courseId: string; isOpen: boolean }> {
+  return request<{ courseId: string; isOpen: boolean }>('/courses/toggle-open', undefined, { courseId, isOpen });
+}
+
+export type StudyMaterial = {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  subject: string;
+  className: string;
+  title: string;
+  description: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  createdAt: number;
+};
+
+export async function createCourse(subject: string, className: string): Promise<TeacherCourse> {
+  return request<TeacherCourse>('/courses/create', undefined, { subject, className });
+}
+
+export async function fetchStudyMaterials(): Promise<StudyMaterial[]> {
+  return request<StudyMaterial[]>('/materials');
+}
+
+export async function uploadStudyMaterial(payload: {
+  title: string;
+  subject: string;
+  className: string;
+  description: string;
+  fileName: string;
+  mimeType: string;
+  contentBase64: string;
+}): Promise<StudyMaterial> {
+  return request<StudyMaterial>('/materials', undefined, payload);
+}
+
+export async function deleteStudyMaterial(id: string): Promise<{ ok: boolean }> {
+  const timeout = AbortSignal.timeout(10000);
+  let response: Response;
+  try {
+    response = await fetch(`/api/materials/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: { 'Content-Type': 'application/json' },
+      signal: timeout,
+    });
+  } catch (error) {
+    throw new RequestError('Cannot reach the backend. Start it with npm run dev:api, then retry.');
+  }
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Delete failed.', response.status);
+  return data as { ok: boolean };
+}
+
+export async function downloadStudyMaterial(id: string, fileName: string): Promise<void> {
+  const timeout = AbortSignal.timeout(60000);
+  let response: Response;
+  try {
+    response = await fetch(`/api/materials/${encodeURIComponent(id)}/download`, { signal: timeout });
+  } catch (error) {
+    throw new RequestError('Cannot reach the backend. Start it with npm run dev:api, then retry.');
+  }
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new RequestError((data as { error?: string }).error ?? 'Download failed.', response.status);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }

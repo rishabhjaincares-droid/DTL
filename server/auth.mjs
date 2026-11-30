@@ -22,7 +22,7 @@ export async function createAuthentication(store, origins) {
     session: {modelName:'auth_session',expiresIn:60*60*24,updateAge:60*60},
     account:{modelName:'auth_account'},
     verification:{modelName:'auth_verification'},
-    advanced:{cookiePrefix:'scholarly',defaultCookieAttributes:{httpOnly:true,sameSite:'lax'},ipAddress:{ipAddressHeaders:['x-scholarly-ip']}},
+    advanced:{cookiePrefix:'scholarly',defaultCookieAttributes:{httpOnly:true,sameSite:'lax',secure:process.env.NODE_ENV==='production'},ipAddress:{ipAddressHeaders:['x-scholarly-ip']}},
     databaseHooks:{user:{create:{
       before:async (user,context)=>{
         const name=user.name?.trim();

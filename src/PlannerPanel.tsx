@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { dateLabel } from './data';
+import { dateLabel, getIsoDate } from './data';
 import { Badge, Panel } from './ui';
 import { CheckCircle2, Lock, Unlock, RefreshCw, Settings2, SkipForward, Sparkles, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -104,7 +104,7 @@ export function PlannerPanel({
     try {
       const next = await plannerFetch<PlannerState>('/generate', 'POST', {
         instruction: instruction.trim(),
-        referenceDate: '2026-02-16'
+        referenceDate: getIsoDate(0)
       });
       setState(next);
       notify(

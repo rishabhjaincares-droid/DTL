@@ -32,7 +32,15 @@ export function createAcademics(db,transaction) {
     db.prepare("INSERT INTO meta VALUES('academics_seeded',1)").run();
   });
 
-  const members=user=>db.prepare("SELECT id FROM users WHERE role='Student' AND class_id=? ORDER BY id").all(user.class_id).map(row=>row.id);
+  const members=user=>db.prepare(`
+    SELECT DISTINCT id FROM users WHERE role='Student' AND (
+      class_id=? OR id IN (
+        SELECT e.student_id FROM course_enrollments e 
+        JOIN courses c ON c.id=e.course_id 
+        WHERE c.teacher_id=? AND e.status='approved'
+      )
+    ) ORDER BY id
+  `).all(user.class_id,user.id).map(row=>row.id);
   const teachable=user=>db.prepare('SELECT subject FROM teaching_subjects WHERE teacher_id=?').all(user.id).map(row=>row.subject);
   function assertRoster(values,user) {
     requireThat(values&&typeof values==='object'&&!Array.isArray(values),'Expected student records.');
@@ -41,20 +49,30 @@ export function createAcademics(db,transaction) {
   }
   function attendanceSessions(user) {
     if(user.role!=='Teacher')return [];
-    return db.prepare('SELECT * FROM attendance_sessions WHERE owner_id=? AND class_id=? ORDER BY day,slot').all(user.id,user.class_id).map(row=>({
-      id:row.id,subject:row.subject,date:row.day,slot:row.slot,
+    return db.prepare('SELECT * FROM attendance_sessions WHERE owner_id=? ORDER BY day,slot').all(user.id).map(row=>({
+      id:row.id,subject:row.subject,className:row.class_id,date:row.day,slot:row.slot,
       records:Object.fromEntries(db.prepare('SELECT student_id,present FROM attendance_entries WHERE session_id=?').all(row.id).map(record=>[record.student_id,!!record.present])),
     }));
   }
   function assessments(user) {
     if(user.role!=='Teacher')return [];
-    return db.prepare('SELECT a.* FROM assessments a JOIN teaching_subjects t ON t.subject=a.subject WHERE t.teacher_id=? AND a.class_id=? ORDER BY a.id').all(user.id,user.class_id).map(row=>({
-      id:row.id,subject:row.subject,kind:row.kind,published:!!row.published,
+    return db.prepare('SELECT a.* FROM assessments a JOIN teaching_subjects t ON t.subject=a.subject WHERE t.teacher_id=? ORDER BY a.id').all(user.id).map(row=>({
+      id:row.id,subject:row.subject,className:row.class_id,kind:row.kind,published:!!row.published,
       scores:Object.fromEntries(db.prepare('SELECT student_id,score FROM assessment_scores WHERE assessment_id=?').all(row.id).map(score=>[score.student_id,score.score])),
     }));
   }
   function project(user) {
-    const roster=user.role==='Teacher'?db.prepare("SELECT * FROM users WHERE role='Student' AND class_id=? ORDER BY id").all(user.class_id):[user];
+    const roster=user.role==='Teacher'
+      ?db.prepare(`
+        SELECT DISTINCT * FROM users WHERE role='Student' AND (
+          class_id=? OR id IN (
+            SELECT e.student_id FROM course_enrollments e 
+            JOIN courses c ON c.id=e.course_id 
+            WHERE c.teacher_id=? AND e.status='approved'
+          )
+        ) ORDER BY id
+      `).all(user.class_id,user.id)
+      :[user];
     const records=roster.map(student=>{
       const rows=subjects.map((subject,index)=>{
         const scores=assessmentKinds.map(kind=>{
@@ -76,7 +94,7 @@ export function createAcademics(db,transaction) {
       const totalEarned=rows.reduce((sum,item)=>sum+item.total,0);const totalPossible=rows.reduce((sum,item)=>sum+item.maximum,0);
       const completed=rows.filter(item=>item.complete);const attended=rows.reduce((sum,item)=>sum+item.attended,0);const held=rows.reduce((sum,item)=>sum+item.held,0);
       const history=db.prepare('SELECT s.day date,s.subject,s.slot,e.present FROM attendance_entries e JOIN attendance_sessions s ON s.id=e.session_id WHERE e.student_id=? AND s.class_id=? ORDER BY s.day DESC,s.slot DESC LIMIT 100').all(student.id,student.class_id).map(item=>({...item,present:!!item.present}));
-      return {id:student.id,name:student.name,initials:student.name.split(' ').map(value=>value[0]).slice(0,2).join(''),subjects:rows,
+      return {id:student.id,name:student.name,className:student.class_id,initials:student.name.split(' ').map(value=>value[0]).slice(0,2).join(''),subjects:rows,
         semesterAverage:totalPossible?totalEarned/totalPossible*100:null,totalEarned,totalPossible,
         sgpa:completed.length?completed.reduce((sum,item)=>sum+pointsFor(item.percent),0)/completed.length:null,
         creditsEarned:completed.filter(item=>item.percent>=50).reduce((sum,item)=>sum+item.credits,0),

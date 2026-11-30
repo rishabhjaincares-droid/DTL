@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { type Deadline, dateLabel, initialDeadlines, subjects } from './data';
+import { useEffect, useRef, useState, useMemo } from 'react';
+import { type Deadline, dateLabel, initialDeadlines, subjects, getIsoDate } from './data';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
 import { PlannerPanel } from './PlannerPanel';
 import {
@@ -35,6 +35,19 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
 
   const open = deadlines.filter(d => d.status !== 'Completed');
   const sorted = [...open].sort((a, b) => a.date.localeCompare(b.date));
+
+  const todayIso = useMemo(() => getIsoDate(0), []);
+  const dueSoonIso = useMemo(() => getIsoDate(2), []);
+  const { startOfWeek, windowLabel } = useMemo(() => {
+    const start = new Date();
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const end = new Date(start);
+    end.setDate(end.getDate() + 20);
+    return {
+      startOfWeek: start,
+      windowLabel: `${start.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} – ${end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`
+    };
+  }, []);
 
   return (
     <div className="space-y-6">
@@ -92,7 +105,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
           <Select value={origin} onChange={setOrigin} options={['All origins', 'Teacher assigned', 'Personal']} label="Filter deadlines by origin" />
           <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/70 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-2xs">
             <CalendarDays size={13} className="text-indigo-600 dark:text-indigo-400" />
-            <span>16 Feb – 8 Mar</span>
+            <span>{windowLabel}</span>
           </span>
         </div>
       </div>
@@ -101,7 +114,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
       <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 flex-wrap gap-3 px-1">
         <div className="flex items-center gap-4">
           <strong className="text-slate-900 dark:text-white font-bold">{open.length} open deadlines</strong>
-          <span className="text-amber-600 dark:text-amber-400 font-medium">{open.filter(d => d.date <= '2026-02-18').length} due soon</span>
+          <span className="text-amber-600 dark:text-amber-400 font-medium">{open.filter(d => d.date <= dueSoonIso).length} due soon</span>
           <span>{deadlines.filter(d => d.status === 'Completed').length} recently completed</span>
         </div>
         <div className="flex items-center gap-2">
@@ -190,7 +203,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
                           className={`flex items-center gap-1 font-medium ${
                             d.status === 'Completed'
                               ? 'text-emerald-600 dark:text-emerald-400'
-                              : d.date <= '2026-02-18'
+                              : d.date <= dueSoonIso
                               ? 'text-amber-600 dark:text-amber-400 font-semibold'
                               : 'text-slate-500 dark:text-slate-400'
                           }`}
@@ -320,7 +333,7 @@ function DeadlineModal({
       id: crypto.randomUUID(),
       title: '',
       subject: subjects[0],
-      date: '2026-02-18',
+      date: getIsoDate(2),
       time: '19:00',
       priority: 'Medium',
       notes: '',
@@ -505,12 +518,29 @@ export function DeadlineCalendar({
 }: {
   events: { id: string; date: string; title: string; label?: string; onClick: () => void }[];
 }) {
+  const todayIso = useMemo(() => getIsoDate(0), []);
+  const { startOfWeek, subtitle, monthLabel } = useMemo(() => {
+    const start = new Date();
+    start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+    const end = new Date(start);
+    end.setDate(end.getDate() + 20);
+    const range = `${start.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })} – ${end.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}`;
+    const m1 = start.toLocaleDateString('en-GB', { month: 'short' });
+    const m2 = end.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+    const month = m1 === end.toLocaleDateString('en-GB', { month: 'short' }) ? m2 : `${m1} – ${m2}`;
+    return {
+      startOfWeek: start,
+      subtitle: `${range} · Due dates at a glance`,
+      monthLabel: month
+    };
+  }, []);
+
   return (
     <div className="space-y-4">
       <Panel
         title="Calendar"
-        subtitle="16 Feb – 8 Mar · Due dates at a glance"
-        action={<small className="text-xs text-slate-400 font-mono">Feb – Mar 2026</small>}
+        subtitle={subtitle}
+        action={<small className="text-xs text-slate-400 font-mono">{monthLabel}</small>}
       >
         <div className="grid grid-cols-7 gap-1 text-center mb-2">
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
@@ -521,10 +551,11 @@ export function DeadlineCalendar({
         </div>
         <div className="grid grid-cols-7 gap-1.5">
           {Array.from({ length: 21 }, (_, i) => {
-            const date = new Date(2026, 1, 16 + i);
-            const iso = '2026-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+            const date = new Date(startOfWeek);
+            date.setDate(startOfWeek.getDate() + i);
+            const iso = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
             const entries = events.filter(event => event.date === iso);
-            const isToday = iso === '2026-02-16';
+            const isToday = iso === todayIso;
             return (
               <div
                 key={i}
