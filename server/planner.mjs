@@ -108,12 +108,17 @@ export function detectLlmConfig(env = process.env) {
   return { configured: false, provider: 'fallback', model: 'deterministic-v1' };
 }
 
-function buildPlanningContext(snapshot, preferences, lockedBlocks, instruction, referenceDate) {
+function buildPlanningContext(snapshot, preferences, lockedBlocks, instruction, referenceDate, weakQuizTopics = []) {
   const isTeacher = snapshot.user.role === 'Teacher';
   if (isTeacher) {
     const openTasks = (snapshot.tasks ?? []).filter(t => !t.done);
     const activeAssignments = (snapshot.assignments ?? []).filter(a => !a.closed);
-    const atRiskStudents = (snapshot.academics?.overview ?? []).filter(s => s.average < 75 || s.attendance < 75);
+    const studentList = snapshot.academics?.students ?? snapshot.academics?.overview ?? [];
+    const atRiskStudents = studentList.filter(s => {
+      const avg = s.semesterAverage ?? s.average;
+      const att = s.attendancePercent ?? s.attendance;
+      return (avg !== null && avg !== undefined && avg < 75) || (att !== null && att !== undefined && att < 75);
+    });
     return {
       role: 'Teacher',
       referenceDate,
@@ -122,14 +127,20 @@ function buildPlanningContext(snapshot, preferences, lockedBlocks, instruction, 
       lockedBlocks: lockedBlocks.map(b => ({ title: b.title, date: b.date, startTime: b.startTime, durationMinutes: b.durationMinutes })),
       openTasks: openTasks.map(t => ({ id: t.id, title: t.title, category: t.category, date: t.date, time: t.time, notes: t.notes })),
       activeAssignments: activeAssignments.map(a => ({ id: a.id, title: a.title, subject: a.subject, date: a.date, submitted: a.submitted, total: a.total })),
-      atRiskStudents: atRiskStudents.map((s, i) => ({ label: `Student ${String.fromCharCode(65 + i)}`, average: s.average, attendance: s.attendance }))
+      atRiskStudents: atRiskStudents.map((s, i) => ({
+        label: `Student ${String.fromCharCode(65 + i)}`,
+        average: s.semesterAverage ?? s.average ?? null,
+        attendance: s.attendancePercent ?? s.attendance ?? null
+      }))
     };
   }
 
   const openDeadlines = (snapshot.deadlines ?? []).filter(d => d.status !== 'Completed');
-  const subjectPerformance = (snapshot.academics?.subjects ?? []).map(s => ({
-    subject: s.name,
-    averagePercent: s.average ?? null,
+  const studentRecord = snapshot.academics?.students?.[0];
+  const rawSubjects = studentRecord?.subjects ?? snapshot.academics?.subjects ?? [];
+  const subjectPerformance = rawSubjects.map(s => ({
+    subject: s.subject ?? s.name,
+    averagePercent: s.percent ?? s.average ?? null,
     attendancePercent: s.attendancePercent ?? null
   }));
   return {
@@ -141,7 +152,8 @@ function buildPlanningContext(snapshot, preferences, lockedBlocks, instruction, 
     openDeadlines: openDeadlines.map(d => ({
       id: d.id, title: d.title, subject: d.subject, date: d.date, time: d.time, priority: d.priority, origin: d.origin, status: d.status, notes: d.notes
     })),
-    subjectPerformance
+    subjectPerformance,
+    weakQuizTopics
   };
 }
 
@@ -310,6 +322,18 @@ export function generateDeterministicPlan(context) {
         microSteps: ['Review weak topic notes', 'Solve 5 practice questions', 'Check mistakes']
       });
     }
+    for (const qt of context.weakQuizTopics ?? []) {
+      candidates.push({
+        sourceId: null,
+        title: `Concept drill: ${qt.topic}`,
+        subject: qt.subject,
+        dueDate: addDays(referenceDate, 2),
+        priorityScore: 78,
+        tag: 'Weak Topic',
+        rationale: `Recent micro-quiz score in ${qt.topic} was ${qt.percent}% (below 75%).`,
+        microSteps: ['Review missed quiz explanations', `Re-attempt ${qt.topic} micro-quiz`, 'Write 2 summary notes']
+      });
+    }
   }
 
   candidates.sort((a, b) => b.priorityScore - a.priorityScore || a.dueDate.localeCompare(b.dueDate));
@@ -340,8 +364,8 @@ export function generateDeterministicPlan(context) {
   };
 }
 
-export function createPlanner(db, transaction, { fetchImpl = fetch, env = process.env } = {}) {
-  db.exec(`
+export async function createPlanner(db, { fetchImpl = fetch, env = process.env } = {}) {
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS planner_state (
       user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       preferences TEXT NOT NULL,
@@ -350,8 +374,8 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
     );
   `);
 
-  function getState(userId) {
-    const row = db.prepare('SELECT preferences, blocks, meta FROM planner_state WHERE user_id=?').get(userId);
+  async function getState(userId) {
+    const row = await db.get('SELECT preferences, blocks, meta FROM planner_state WHERE user_id=?', userId);
     if (!row) {
       return {
         preferences: { ...DEFAULT_PREFERENCES },
@@ -366,15 +390,19 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
     };
   }
 
-  function saveState(userId, state) {
-    db.prepare(`
-      INSERT INTO planner_state(user_id, preferences, blocks, meta) VALUES(?,?,?,?)
-      ON CONFLICT(user_id) DO UPDATE SET preferences=excluded.preferences, blocks=excluded.blocks, meta=excluded.meta
-    `).run(userId, JSON.stringify(state.preferences), JSON.stringify(state.blocks), JSON.stringify(state.meta));
+  async function saveState(userId, state) {
+    await db.run(
+      `INSERT INTO planner_state(user_id, preferences, blocks, meta) VALUES(?,?,?,?)
+       ON CONFLICT(user_id) DO UPDATE SET preferences=excluded.preferences, blocks=excluded.blocks, meta=excluded.meta`,
+      userId,
+      JSON.stringify(state.preferences),
+      JSON.stringify(state.blocks),
+      JSON.stringify(state.meta)
+    );
   }
 
-  function get(user) {
-    const state = getState(user.id);
+  async function get(user) {
+    const state = await getState(user.id);
     const llm = detectLlmConfig(env);
     return {
       ...state,
@@ -384,20 +412,20 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
     };
   }
 
-  function updatePreferences(user, rawPrefs) {
+  async function updatePreferences(user, rawPrefs) {
     const nextPrefs = normalizePreferences(rawPrefs);
-    return transaction(() => {
-      const current = getState(user.id);
+    return db.transaction(async () => {
+      const current = await getState(user.id);
       const next = { ...current, preferences: nextPrefs };
-      saveState(user.id, next);
+      await saveState(user.id, next);
       return get(user);
     });
   }
 
-  function updateBlock(user, blockId, patch) {
+  async function updateBlock(user, blockId, patch) {
     requireThat(typeof blockId === 'string' && blockId.length > 0 && blockId.length <= 128, 'Block ID is required.');
-    return transaction(() => {
-      const current = getState(user.id);
+    return db.transaction(async () => {
+      const current = await getState(user.id);
       const idx = current.blocks.findIndex(b => b.id === blockId);
       requireThat(idx !== -1, 'Study block not found.', 404);
       const existing = current.blocks[idx];
@@ -416,7 +444,7 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
       };
       const nextBlocks = [...current.blocks];
       nextBlocks[idx] = updated;
-      saveState(user.id, { ...current, blocks: nextBlocks });
+      await saveState(user.id, { ...current, blocks: nextBlocks });
       return get(user);
     });
   }
@@ -426,11 +454,33 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
     const referenceDate = typeof body.referenceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.referenceDate)
       ? body.referenceDate
       : new Date().toISOString().slice(0, 10);
-    const current = getState(user.id);
+    const current = await getState(user.id);
     const preferences = body.preferences ? normalizePreferences(body.preferences) : current.preferences;
     const preserved = current.blocks.filter(b => b.locked || b.status === 'completed');
 
-    const context = buildPlanningContext(snapshot, preferences, preserved, instruction, referenceDate);
+    let weakQuizTopics = [];
+    try {
+      const attemptRows = await db.all(
+        `SELECT subject, topic, score, total FROM quiz_attempts WHERE student_id = ? ORDER BY created_at DESC LIMIT 50`,
+        user.id
+      );
+      const grouped = new Map();
+      for (const r of attemptRows) {
+        const key = `${r.subject}:::${r.topic}`;
+        const cur = grouped.get(key) ?? { subject: r.subject, topic: r.topic, score: 0, total: 0 };
+        cur.score += Number(r.score);
+        cur.total += Number(r.total);
+        grouped.set(key, cur);
+      }
+      weakQuizTopics = Array.from(grouped.values())
+        .map(g => ({ subject: g.subject, topic: g.topic, percent: g.total ? Math.round((g.score / g.total) * 100) : 0 }))
+        .filter(g => g.percent < 75)
+        .slice(0, 5);
+    } catch {
+      weakQuizTopics = [];
+    }
+
+    const context = buildPlanningContext(snapshot, preferences, preserved, instruction, referenceDate, weakQuizTopics);
     const llm = detectLlmConfig(env);
 
     let result;
@@ -480,8 +530,8 @@ export function createPlanner(db, transaction, { fetchImpl = fetch, env = proces
       }
     };
 
-    transaction(() => {
-      saveState(user.id, nextState);
+    await db.transaction(async () => {
+      await saveState(user.id, nextState);
     });
     return get(user);
   }

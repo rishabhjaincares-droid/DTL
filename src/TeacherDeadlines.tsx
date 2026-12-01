@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { dateLabel, students, subjects, getIsoDate } from './data';
 import { defaultDraft, type Assignment, type AssignmentDraft, type PersonalTask } from './teacher-data';
-import type { TeacherResources } from './backend';
+import type { TeacherCourse, TeacherResources } from './backend';
+import type { AcademicStudent } from './academic-data';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
 import { DeadlineCalendar } from './Deadlines';
 import { PlannerPanel } from './PlannerPanel';
@@ -25,12 +26,16 @@ export function TeacherDeadlines({
   resources,
   flush,
   notify,
-  classes = ['CS 2A']
+  classes = ['CS 2A'],
+  courses = [],
+  studentsList
 }: {
   resources: TeacherResources;
   flush: () => void;
   notify: (message: string) => void;
   classes?: string[];
+  courses?: TeacherCourse[];
+  studentsList?: AcademicStudent[];
 }) {
   const { tasks, setTasks, assignments, setAssignments, draft, setDraft } = resources;
   const [filter, setFilter] = useState('All');
@@ -38,16 +43,37 @@ export function TeacherDeadlines({
   const [editingTask, setEditingTask] = useState<PersonalTask | null | undefined>();
   const formRef = useRef<HTMLFormElement>(null);
 
-  const availableClasses = Array.from(
-    new Set([...classes, ...assignments.map(item => item.className || 'CS 2A')])
-  ).filter(Boolean);
+  const normClass = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
+  const availableClasses: string[] = [];
+  const seenNorm = new Set<string>();
+  for (const candidate of [
+    ...courses.map(c => c.className),
+    ...assignments.map(item => item.className || 'CS 2A'),
+    ...classes
+  ]) {
+    const clean = (candidate || '').trim();
+    if (!clean) continue;
+    const key = normClass(clean);
+    if (!seenNorm.has(key)) {
+      seenNorm.add(key);
+      availableClasses.push(clean);
+    }
+  }
   if (!availableClasses.length) availableClasses.push('CS 2A');
 
+  const availableSubjects = Array.from(
+    new Set([...subjects, ...courses.map(c => c.subject).filter(Boolean)])
+  );
+
   const classFilterOptions = ['All classes', ...availableClasses];
+  const rosterForRecipients =
+    studentsList && studentsList.length > 0
+      ? studentsList
+      : students.map((s, idx) => ({ id: 'CS240' + (idx + 1), rollNo: 'CS240' + (idx + 1), name: s.name }));
 
   const shownAssignments = assignments.filter(item => {
     const statusMatch = filter === 'All' ? true : filter === 'Completed' ? item.closed : !item.closed;
-    const classMatch = selectedClass === 'All classes' || (item.className || 'CS 2A') === selectedClass;
+    const classMatch = selectedClass === 'All classes' || normClass(item.className || 'CS 2A') === normClass(selectedClass);
     return statusMatch && classMatch;
   });
 
@@ -265,8 +291,8 @@ export function TeacherDeadlines({
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
                 <Select
                   label="Assignment subject"
-                  value={draft.subject}
-                  options={subjects}
+                  value={availableSubjects.includes(draft.subject) ? draft.subject : availableSubjects[0]}
+                  options={availableSubjects}
                   onChange={subject => changeDraft({ subject })}
                   className="w-full text-xs"
                 />
@@ -340,9 +366,10 @@ export function TeacherDeadlines({
                   </div>
                 ) : (
                   <div className="max-h-48 overflow-y-auto p-3 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 space-y-2">
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Select from the demo roster:</p>
-                    {students.map((student, index) => {
-                      const id = 'CS240' + (index + 1);
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mb-2">Select from enrolled students:</p>
+                    {rosterForRecipients.map(student => {
+                      const id = student.id;
+                      const displayRoll = student.rollNo || student.id;
                       return (
                         <label key={id} className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-slate-300 cursor-pointer">
                           <input
@@ -357,7 +384,7 @@ export function TeacherDeadlines({
                             }
                           />
                           <span className="font-medium">
-                            {student.name} <small className="text-slate-400 dark:text-slate-500">({id})</small>
+                            {student.name} <small className="text-slate-400 dark:text-slate-500 font-mono">({displayRoll})</small>
                           </span>
                         </label>
                       );
@@ -401,7 +428,7 @@ export function TeacherDeadlines({
                   <button
                     type="button"
                     className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
-                    onClick={() => setDraft({ ...defaultDraft, title: '', notes: '' })}
+                    onClick={() => setDraft({ ...defaultDraft, className: availableClasses[0], title: '', notes: '' })}
                   >
                     + Start a new assignment
                   </button>

@@ -35,7 +35,7 @@ export type PendingRequest = {
 
 export type Workspace = {
   revision:number;
-  user:{id:string;role:'Student'|'Teacher';name:string};
+  user:{id:string;role:'Student'|'Teacher';name:string;rollNo?:string};
   deadlines:Deadline[];
   assignments:Assignment[];
   tasks:PersonalTask[];
@@ -253,4 +253,164 @@ export async function downloadStudyMaterial(id: string, fileName: string): Promi
   a.download = fileName;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export type ServerPaper = {
+  id: string;
+  teacherId?: string;
+  teacherName?: string;
+  subject: string;
+  className: string;
+  title: string;
+  year: string;
+  type: 'Previous year' | 'Recent test';
+  completed: boolean;
+  released: boolean;
+  file?: string;
+  fileSize?: number;
+  createdAt?: number;
+};
+
+export async function fetchPapers(): Promise<ServerPaper[]> {
+  return request<ServerPaper[]>('/papers');
+}
+
+export async function uploadPaper(payload: {
+  title: string;
+  subject: string;
+  className: string;
+  year: string;
+  type: 'Previous year' | 'Recent test';
+  completed: boolean;
+  released: boolean;
+  fileName: string;
+  contentBase64: string;
+}): Promise<ServerPaper> {
+  return request<ServerPaper>('/papers', undefined, payload);
+}
+
+export async function updatePaperRelease(
+  id: string,
+  patch: { completed?: boolean; released?: boolean }
+): Promise<ServerPaper> {
+  const response = await fetch(`/api/papers/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not update paper.', response.status);
+  return data as ServerPaper;
+}
+
+export async function downloadPaperFile(id: string, fileName: string, download: boolean): Promise<void> {
+  const response = await fetch(`/api/papers/${encodeURIComponent(id)}/download${download ? '' : '?inline=1'}`, {
+    signal: AbortSignal.timeout(60000)
+  });
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new RequestError((data as { error?: string }).error ?? 'Could not download question paper.', response.status);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  if (download) a.download = fileName;
+  else {
+    a.target = '_blank';
+    a.rel = 'noopener';
+  }
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+export async function fetchPaperReview(paperId: string): Promise<{ paperId: string; scores: number[] | null }> {
+  return request<{ paperId: string; scores: number[] | null }>(`/papers/${encodeURIComponent(paperId)}/review`);
+}
+
+export async function savePaperReview(paperId: string, scores: number[]): Promise<{ paperId: string; scores: number[] }> {
+  const response = await fetch(`/api/papers/${encodeURIComponent(paperId)}/review`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ scores }),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not save review.', response.status);
+  return data as { paperId: string; scores: number[] };
+}
+
+export type QuizQuestion = {
+  topic: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+};
+
+export type GeneratedQuiz = {
+  subject: string;
+  topic: string;
+  engine: string;
+  model: string;
+  questions: QuizQuestion[];
+};
+
+export type QuizMastery = {
+  recentAttempts: { subject: string; topic: string; score: number; total: number; percent: number; createdAt: number }[];
+  bySubject: Record<string, { masteryPercent: number; attempts: number; weakTopics: string[] }>;
+};
+
+export async function fetchQuizMastery(): Promise<QuizMastery> {
+  return request<QuizMastery>('/quiz/mastery');
+}
+
+export async function generateMicroQuiz(subject: string, topic = ''): Promise<GeneratedQuiz> {
+  return request<GeneratedQuiz>('/quiz/generate', undefined, { subject, topic });
+}
+
+export async function submitQuizAttempt(
+  subject: string,
+  topic: string,
+  score: number,
+  total: number
+): Promise<{ ok: boolean; percent: number; mastery: QuizMastery }> {
+  return request<{ ok: boolean; percent: number; mastery: QuizMastery }>('/quiz/attempt', undefined, {
+    subject,
+    topic,
+    score,
+    total
+  });
+}
+
+export async function updateStudentRollNo(
+  studentId: string,
+  rollNo: string
+): Promise<{ ok: boolean; studentId: string; rollNo: string }> {
+  const response = await fetch(`/api/students/${encodeURIComponent(studentId)}/roll-no`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rollNo }),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) {
+    throw new RequestError((data as { error?: string }).error ?? 'Could not update roll number.', response.status);
+  }
+  return data as { ok: boolean; studentId: string; rollNo: string };
 }

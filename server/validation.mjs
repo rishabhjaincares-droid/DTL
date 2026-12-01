@@ -24,15 +24,15 @@ export function dateTime(item, allowBlank = false) {
   requireThat(typeof item.date === 'string' && (allowBlank && item.date === '' || /^\d{4}-\d{2}-\d{2}$/.test(item.date) && Number.isFinite(Date.parse(item.date)) && new Date(item.date).toISOString().slice(0,10) === item.date), 'Invalid due date.');
   requireThat(typeof item.time === 'string' && (allowBlank && item.time === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time)), 'Invalid due time.');
 }
-export function common(item, draft = false) {
+export function common(item, draft = false, allowedSubjects = subjects) {
   requireThat(item && typeof item === 'object' && !Array.isArray(item), 'Expected a record.');
   text(item.title, 'title', 120, draft);
   text(item.notes, 'notes', 10000, true);
-  requireThat(subjects.includes(item.subject), 'Unknown subject.');
+  requireThat(typeof item.subject === 'string' && allowedSubjects.includes(item.subject), 'Unknown subject.');
   dateTime(item, draft);
 }
-export function deadline(item) {
-  common(item); identifier(item.id);
+export function deadline(item, allowedSubjects = subjects) {
+  common(item, false, allowedSubjects); identifier(item.id);
   requireThat(['Personal','Teacher assigned'].includes(item.origin), 'Invalid deadline origin.');
   requireThat(['To do','In progress','Completed'].includes(item.status), 'Invalid deadline status.');
   requireThat(['Low','Medium','High'].includes(item.priority), 'Invalid priority.');
@@ -40,8 +40,8 @@ export function deadline(item) {
   requireThat(Object.keys(item).every(key => allowed.includes(key)), 'Unknown deadline field.');
   return item;
 }
-export function assignment(item, memberIds, draft = false) {
-  common(item, draft);
+export function assignment(item, memberIds, draft = false, allowedSubjects = subjects) {
+  common(item, draft, allowedSubjects);
   if (item.id !== undefined) identifier(item.id);
   if (!draft) identifier(item.id);
   requireThat(['Entire class','Selected students'].includes(item.audience), 'Invalid assignment audience.');
@@ -49,9 +49,10 @@ export function assignment(item, memberIds, draft = false) {
   requireThat(draft || item.audience !== 'Selected students' || item.recipientIds.length > 0, 'Select at least one student.');
   requireThat(typeof item.remind === 'boolean', 'Invalid reminder preference.');
   if (!draft) requireThat(typeof item.closed === 'boolean', 'Invalid assignment state.');
+  const className = typeof item.className === 'string' && item.className.trim() ? item.className.trim().slice(0, 40) : 'CS 2A';
   return {
     ...(item.id !== undefined ? {id:item.id} : {}), title:item.title, subject:item.subject,
-    notes:item.notes, date:item.date, time:item.time, audience:item.audience,
+    notes:item.notes, date:item.date, time:item.time, audience:item.audience, className,
     recipientIds:item.audience === 'Entire class' ? [] : item.recipientIds, remind:item.remind,
     ...(!draft ? {closed:item.closed} : {}),
   };

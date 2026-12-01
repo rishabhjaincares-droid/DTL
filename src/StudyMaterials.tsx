@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { subjects } from './data';
 import {
+  arrayBufferToBase64,
   deleteStudyMaterial,
   downloadStudyMaterial,
   fetchStudyMaterials,
@@ -15,16 +16,6 @@ function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
-
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunkSize) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
-  }
-  return btoa(binary);
 }
 
 export function TeacherStudyMaterials({

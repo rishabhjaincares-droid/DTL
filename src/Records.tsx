@@ -9,8 +9,9 @@ import {
   type AttendanceSession,
   type Assessment
 } from './academic-data';
-import type { AcademicResources } from './backend';
-import { Badge, Heading, Metrics, Panel, Select, Magnet, useTheme } from './ui';
+import { updateStudentRollNo, type AcademicResources } from './backend';
+import { Badge, Heading, Metrics, Panel, Select, Magnet } from './ui';
+import { AttendanceSimulatorPanel, SgpaSimulatorPanel } from './SimulatorPanel';
 import {
   Download,
   CheckCircle2,
@@ -21,11 +22,121 @@ import {
   BookOpen,
   CalendarCheck,
   TrendingUp,
-  AlertTriangle
+  AlertTriangle,
+  Pencil,
+  Check,
+  X
 } from 'lucide-react';
 
 const pct = (n: number | null) => (n === null ? '—' : n.toFixed(1) + '%');
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+const normClass = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
+const displayRoll = (s: { id: string; rollNo?: string }) => s.rollNo || s.id;
+
+function uniqueClassOptions(classes: string[], extra: (string | undefined)[]) {
+  const seen = new Set<string>();
+  const list: string[] = [];
+  for (const raw of [...classes, ...extra]) {
+    const clean = (raw || '').trim();
+    if (!clean) continue;
+    const key = normClass(clean);
+    if (!seen.has(key)) {
+      seen.add(key);
+      list.push(clean);
+    }
+  }
+  return ['All classes', ...list];
+}
+
+function RollNoCell({
+  student,
+  onSaved,
+  notify
+}: {
+  student: AcademicStudent;
+  onSaved?: () => void;
+  notify?: (msg: string) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [val, setVal] = useState(displayRoll(student));
+  const [busy, setBusy] = useState(false);
+
+  if (!editing) {
+    return (
+      <div className="inline-flex items-center gap-1.5 font-mono text-xs">
+        <span>{displayRoll(student)}</span>
+        {onSaved && (
+          <button
+            type="button"
+            title="Edit roll number"
+            aria-label={`Edit roll number for ${student.name}`}
+            onClick={() => {
+              setVal(displayRoll(student));
+              setEditing(true);
+            }}
+            className="p-1 rounded-md text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-white/10 transition-colors"
+          >
+            <Pencil size={11} />
+          </button>
+        )}
+      </div>
+    );
+  }
+
+  async function save() {
+    if (!val.trim() || busy) return;
+    setBusy(true);
+    try {
+      const res = await updateStudentRollNo(student.id, val.trim());
+      notify?.(`Updated roll number for ${student.name} to ${res.rollNo}.`);
+      setEditing(false);
+      onSaved?.();
+    } catch (err) {
+      notify?.(err instanceof Error ? err.message : 'Could not update roll number.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="inline-flex items-center gap-1">
+      <input
+        value={val}
+        onChange={e => setVal(e.target.value.toUpperCase())}
+        maxLength={30}
+        aria-label={`New roll number for ${student.name}`}
+        className="w-24 px-2 py-1 text-xs font-mono uppercase rounded-lg border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-[#101625]"
+        onKeyDown={e => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            void save();
+          } else if (e.key === 'Escape') {
+            setEditing(false);
+          }
+        }}
+        autoFocus
+      />
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => void save()}
+        aria-label="Save roll number"
+        className="p-1 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
+      >
+        <Check size={11} />
+      </button>
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => setEditing(false)}
+        aria-label="Cancel editing roll number"
+        className="p-1 rounded-md border border-slate-200 dark:border-white/10 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
+      >
+        <X size={11} />
+      </button>
+    </div>
+  );
+}
 
 const person = (student: AcademicStudent) => (
   <div className="flex items-center gap-3">
@@ -34,7 +145,7 @@ const person = (student: AcademicStudent) => (
     </span>
     <div>
       <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{student.name}</strong>
-      <small className="block text-[11px] text-slate-500 dark:text-slate-400">{student.id} · {student.className || 'CS 2A'}</small>
+      <small className="block text-[11px] text-slate-500 dark:text-slate-400">{displayRoll(student)} · {student.className || 'CS 2A'}</small>
     </div>
   </div>
 );
@@ -214,12 +325,13 @@ export function StudentMarks({ student, exportReport }: { student: AcademicStude
               })}
             </div>
             <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-4 leading-relaxed">
-              Demo grade scale: A+ ≥90 · A ≥80 · B+ ≥70 · B ≥60 · C ≥50. Grade points: 10, 9, 8, 7, 6; below 50 earns 0. Your
-              institution’s official rules may differ.
+              Grade scale: A+ ≥90 · A ≥80 · B+ ≥70 · B ≥60 · C ≥50. Grade points: 10, 9, 8, 7, 6; below 50 earns 0.
             </p>
           </Panel>
         </div>
       </div>
+
+      <SgpaSimulatorPanel student={student} />
     </div>
   );
 }
@@ -345,6 +457,8 @@ export function StudentAttendance({ student, exportReport }: { student: Academic
           </table>
         </div>
       </Panel>
+
+      <AttendanceSimulatorPanel student={student} />
     </div>
   );
 }
@@ -354,13 +468,15 @@ export function AttendanceTracker({
   saving,
   notify,
   onDirtyChange,
-  classes = []
+  classes = [],
+  onRefresh
 }: {
   resources: AcademicResources;
   saving: boolean;
   notify: (msg: string) => void;
   onDirtyChange: (dirty: boolean) => void;
   classes?: string[];
+  onRefresh?: () => void;
 }) {
   const roster = resources.data.students;
   const [selectedClass, setSelectedClass] = useState('All classes');
@@ -370,22 +486,14 @@ export function AttendanceTracker({
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Record<string, boolean | null>>>({});
 
-  const classOptions = [
-    'All classes',
-    ...Array.from(
-      new Set(
-        [
-          ...classes,
-          ...roster.map(s => s.className || 'CS2A'),
-          ...resources.attendanceSessions.map(s => s.className || 'CS2A')
-        ].filter(Boolean)
-      )
-    )
-  ];
+  const classOptions = uniqueClassOptions(classes, [
+    ...roster.map(s => s.className),
+    ...resources.attendanceSessions.map(s => s.className)
+  ]);
   const filteredRoster =
     selectedClass === 'All classes'
       ? roster
-      : roster.filter(student => (student.className || 'CS2A') === selectedClass);
+      : roster.filter(student => normClass(student.className) === normClass(selectedClass));
 
   const id = attendanceSessionId(
     subjects.indexOf(subject),
@@ -509,16 +617,19 @@ export function AttendanceTracker({
             </thead>
             <tbody>
               {filteredRoster
-                .filter(student => (student.name + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
+                .filter(student => (student.name + ' ' + displayRoll(student) + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
                 .map(student => {
-                  const row = student.subjects.find(item => item.subject === subject)!;
+                  const row = student.subjects.find(item => item.subject === subject);
+                  const attPct = row?.attendancePercent ?? 0;
                   const isPresent = record[student.id];
                   return (
                     <tr key={student.id}>
                       <td>{person(student)}</td>
-                      <td className="text-xs font-mono">{student.id}</td>
-                      <td className={`text-xs font-mono ${row.attendancePercent < 75 ? 'text-rose-600 font-bold' : ''}`}>
-                        {pct(row.attendancePercent)}
+                      <td>
+                        <RollNoCell student={student} onSaved={onRefresh} notify={notify} />
+                      </td>
+                      <td className={`text-xs font-mono ${attPct < 75 ? 'text-rose-600 font-bold' : ''}`}>
+                        {pct(attPct)}
                       </td>
                       <td>
                         <div className="inline-flex items-center bg-slate-100 dark:bg-white/10 p-0.5 rounded-lg text-xs">
@@ -576,22 +687,14 @@ export function MarksEntry({
   const [query, setQuery] = useState('');
   const [drafts, setDrafts] = useState<Record<string, Assessment>>({});
 
-  const classOptions = [
-    'All classes',
-    ...Array.from(
-      new Set(
-        [
-          ...classes,
-          ...resources.data.students.map(s => s.className || 'CS2A'),
-          ...resources.assessments.map(a => a.className || 'CS2A')
-        ].filter(Boolean)
-      )
-    )
-  ];
+  const classOptions = uniqueClassOptions(classes, [
+    ...resources.data.students.map(s => s.className),
+    ...resources.assessments.map(a => a.className)
+  ]);
   const filteredStudents =
     selectedClass === 'All classes'
       ? resources.data.students
-      : resources.data.students.filter(student => (student.className || 'CS2A') === selectedClass);
+      : resources.data.students.filter(student => normClass(student.className) === normClass(selectedClass));
 
   const saved = resources.assessments.find(item => item.subject === subject && item.kind === kind)!;
   const draft = drafts[saved?.id] ?? saved;
@@ -710,14 +813,14 @@ export function MarksEntry({
             </thead>
             <tbody>
               {filteredStudents
-                .filter(student => (student.name + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
+                .filter(student => (student.name + ' ' + displayRoll(student) + ' ' + student.id).toLowerCase().includes(query.toLowerCase()))
                 .map(student => {
                   const value = draft?.scores[student.id] ?? null;
                   const percentage = value === null ? null : (value / 50) * 100;
                   return (
                     <tr key={student.id}>
                       <td>{person(student)}</td>
-                      <td className="text-xs font-mono">{student.id}</td>
+                      <td className="text-xs font-mono">{displayRoll(student)}</td>
                       <td>
                         <input
                           type="number"
@@ -757,28 +860,32 @@ export function MarksEntry({
 export function ClassOverview({
   resources,
   exportReport,
-  classes = []
+  classes = [],
+  onAssignSupport,
+  onRefresh,
+  notify
 }: {
   resources: AcademicResources;
   exportReport: () => void;
   classes?: string[];
+  onAssignSupport?: (student: AcademicStudent) => void;
+  onRefresh?: () => void;
+  notify?: (msg: string) => void;
 }) {
   const [selectedClass, setSelectedClass] = useState('All classes');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('All students');
   const [sort, setSort] = useState('Roll number');
 
-  const classOptions = [
-    'All classes',
-    ...Array.from(
-      new Set([...classes, ...resources.data.students.map(s => s.className || 'CS2A')].filter(Boolean))
-    )
-  ];
+  const classOptions = uniqueClassOptions(
+    classes,
+    resources.data.students.map(s => s.className)
+  );
 
   const students =
     selectedClass === 'All classes'
       ? resources.data.students
-      : resources.data.students.filter(s => (s.className || 'CS2A') === selectedClass);
+      : resources.data.students.filter(s => normClass(s.className) === normClass(selectedClass));
   const earned = sum(students.map(s => s.totalEarned));
   const possible = sum(students.map(s => s.totalPossible));
   const attended = sum(students.map(s => s.attended));
@@ -787,7 +894,7 @@ export function ClassOverview({
 
   let rows = students.filter(
     s =>
-      (s.name + ' ' + s.id).toLowerCase().includes(query.toLowerCase()) &&
+      (s.name + ' ' + displayRoll(s) + ' ' + s.id).toLowerCase().includes(query.toLowerCase()) &&
       (filter !== 'Needs support' || s.subjects.some(row => row.attendancePercent < 75))
   );
 
@@ -917,23 +1024,44 @@ export function ClassOverview({
           <table>
             <thead>
               <tr>
-                {['STUDENT', 'ROLL NO.', 'AVERAGE', 'ATTENDANCE', 'STATUS'].map(x => (
+                {['STUDENT', 'ROLL NO.', 'AVERAGE', 'ATTENDANCE', 'RISK STATUS', ...(onAssignSupport ? ['INTERVENTION'] : [])].map(x => (
                   <th key={x}>{x}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {rows.map(s => {
-                const isRisk = s.subjects.some(row => row.attendancePercent < 75);
+                const lowAtt = s.subjects.some(row => row.attendancePercent < 75);
+                const lowAvg = s.semesterAverage !== null && s.semesterAverage < 65;
+                const riskLevel = lowAtt && lowAvg ? 'High risk' : lowAtt || lowAvg ? 'Needs support' : 'On track';
                 return (
                   <tr key={s.id}>
                     <td>{person(s)}</td>
-                    <td className="text-xs font-mono">{s.id}</td>
+                    <td>
+                      <RollNoCell student={s} onSaved={onRefresh} notify={notify} />
+                    </td>
                     <td className="text-xs font-mono">{pct(s.semesterAverage)}</td>
                     <td className="text-xs font-mono">{pct(s.attendancePercent)}</td>
                     <td>
-                      <Badge tone={isRisk ? 'amber' : 'green'}>{isRisk ? 'Attendance alert' : 'On track'}</Badge>
+                      <Badge tone={riskLevel === 'High risk' ? 'red' : riskLevel === 'Needs support' ? 'amber' : 'green'}>
+                        {riskLevel}
+                      </Badge>
                     </td>
+                    {onAssignSupport && (
+                      <td>
+                        {riskLevel !== 'On track' ? (
+                          <button
+                            type="button"
+                            onClick={() => onAssignSupport(s)}
+                            className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors"
+                          >
+                            Assign support
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">—</span>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 );
               })}

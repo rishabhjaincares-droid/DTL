@@ -14,7 +14,7 @@ export type SubjectRecord = {
   attended:number; held:number; attendancePercent:number; recovery:number; skippable:number;
 };
 export type AcademicStudent = {
-  id:string; name:string; className?:string; initials:string; subjects:SubjectRecord[];
+  id:string; rollNo?:string; name:string; className?:string; initials:string; subjects:SubjectRecord[];
   semesterAverage:number|null; totalEarned:number; totalPossible:number; sgpa:number|null;
   creditsEarned:number; passed:number; attended:number; held:number; attendancePercent:number;
   history:{date:string;subject:string;slot:string;present:boolean}[];

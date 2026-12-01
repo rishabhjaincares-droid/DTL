@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { useBackendWorkspace } from './backend';
-import { downloadText, initialDeadlines, initialPapers, subjects } from './data';
-import { gradeFor, type AcademicSnapshot, type Assessment } from './academic-data';
+import { fetchPapers, updateStudentRollNo, useBackendWorkspace, type StudentCourse, type TeacherCourse } from './backend';
+import { downloadText, getIsoDate, initialDeadlines, initialPapers, subjects, type Paper } from './data';
+import { gradeFor, type AcademicSnapshot, type AcademicStudent, type Assessment } from './academic-data';
+import type { PlannerState } from './PlannerPanel';
 import ShinyText from './components/react-bits/ShinyText';
 import {
   Badge,
@@ -10,7 +11,6 @@ import {
   Metrics,
   Panel,
   Select,
-  useStored,
   ThemeProvider,
   useTheme,
   ThemeToggle,
@@ -151,7 +151,18 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
       ? '4-60933'
       : 'student';
 
-  const [papers, setPapers] = useStored('papers', initialPapers);
+  const [papers, setPapers] = useState<Paper[]>(initialPapers);
+  useEffect(() => {
+    let active = true;
+    void fetchPapers()
+      .then(list => {
+        if (active) setPapers(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id, backend.workspace?.revision]);
   const [toast, setToast] = useState('');
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -159,8 +170,20 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
   const [notice, setNotice] = useState(false);
   const [reviewId, setReviewId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const noticeBoxRef = useRef<HTMLDivElement>(null);
   const nav = role === 'Student' ? studentNav : teacherNav;
   const notify = (message: string) => setToast(message);
+
+  useEffect(() => {
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (searchBoxRef.current && !searchBoxRef.current.contains(target)) setSearchOpen(false);
+      if (noticeBoxRef.current && !noticeBoxRef.current.contains(target)) setNotice(false);
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, []);
 
   function navigate(next: string, nextRole: Role = role) {
     if (nextRole !== user.role) return;
@@ -213,8 +236,8 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
   const exportReport = (kind: 'marks' | 'attendance' = 'marks') => {
     const rows: (string | number | null)[][] = [
       kind === 'marks'
-        ? ['Student', 'Student ID', 'Subject', 'Test 1', 'Test 2', 'Course', 'Published Total', 'Grade']
-        : ['Student', 'Student ID', 'Subject', 'Attended', 'Held', 'Attendance %', 'Status']
+        ? ['Student', 'Roll No', 'Subject', 'Test 1', 'Test 2', 'Course', 'Published Total', 'Grade']
+        : ['Student', 'Roll No', 'Subject', 'Attended', 'Held', 'Attendance %', 'Status']
     ];
     for (const student of backend.workspace?.academics.students ?? []) {
       for (const row of student.subjects) {
@@ -222,7 +245,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
           kind === 'marks'
             ? [
                 student.name,
-                student.id,
+                student.rollNo || student.id,
                 row.subject,
                 ...row.scores,
                 row.total,
@@ -230,7 +253,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
               ]
             : [
                 student.name,
-                student.id,
+                student.rollNo || student.id,
                 row.subject,
                 row.attended,
                 row.held,
@@ -245,6 +268,118 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
     );
     notify(`Downloaded ${kind} summary CSV.`);
   };
+
+  const rawCourses = backend.workspace?.courses ?? [];
+  const pendingJoinCount =
+    role === 'Teacher'
+      ? (rawCourses as TeacherCourse[]).reduce((sum, c) => sum + (c.pendingCount ?? 0), 0)
+      : (rawCourses as StudentCourse[]).filter(c => c.status === 'pending').length;
+
+  const dueSoonIso = getIsoDate(2);
+  const notifications: { id: string; title: string; detail: string; tone: 'amber' | 'purple' | 'green'; dest: string }[] =
+    !backend.workspace || !backend.academic
+      ? []
+      : role === 'Teacher'
+        ? [
+            ...(pendingJoinCount > 0
+              ? [
+                  {
+                    id: 'notif-join',
+                    title: `${pendingJoinCount} pending class request${pendingJoinCount === 1 ? '' : 's'}`,
+                    detail: 'Students awaiting enrollment approval',
+                    tone: 'amber' as const,
+                    dest: 'Class Join Codes'
+                  }
+                ]
+              : []),
+            ...(backend.workspace.assessments.filter(a => !a.published).length > 0
+              ? [
+                  {
+                    id: 'notif-marks',
+                    title: `${backend.workspace.assessments.filter(a => !a.published).length} unpublished assessment${
+                      backend.workspace.assessments.filter(a => !a.published).length === 1 ? '' : 's'
+                    }`,
+                    detail: 'Ready to review and publish marks',
+                    tone: 'purple' as const,
+                    dest: 'Student Marks Entry'
+                  }
+                ]
+              : []),
+            ...(papers.filter(p => p.type === 'Recent test' && (!p.completed || !p.released)).length > 0
+              ? [
+                  {
+                    id: 'notif-papers',
+                    title: `${papers.filter(p => p.type === 'Recent test' && (!p.completed || !p.released)).length} locked test paper${
+                      papers.filter(p => p.type === 'Recent test' && (!p.completed || !p.released)).length === 1 ? '' : 's'
+                    }`,
+                    detail: 'Release to unlock student review',
+                    tone: 'purple' as const,
+                    dest: 'Question Paper Uploads'
+                  }
+                ]
+              : []),
+            ...(backend.academic.data.students.filter(s => s.subjects.some(sub => sub.attendancePercent < 75)).length > 0
+              ? [
+                  {
+                    id: 'notif-risk',
+                    title: `${
+                      backend.academic.data.students.filter(s => s.subjects.some(sub => sub.attendancePercent < 75)).length
+                    } student${
+                      backend.academic.data.students.filter(s => s.subjects.some(sub => sub.attendancePercent < 75)).length === 1
+                        ? ''
+                        : 's'
+                    } below 75% attendance`,
+                    detail: 'Assign targeted support in Class Overview',
+                    tone: 'amber' as const,
+                    dest: 'Class Overview'
+                  }
+                ]
+              : [])
+          ]
+        : [
+            ...deadlines
+              .filter(d => d.status !== 'Completed' && d.date <= dueSoonIso)
+              .slice(0, 3)
+              .map(d => ({
+                id: 'notif-dl-' + d.id,
+                title: d.title,
+                detail: `${d.subject} · Due ${d.date}`,
+                tone: 'amber' as const,
+                dest: 'Deadlines'
+              })),
+            ...(backend.academic.data.students[0]?.subjects.filter(s => s.attendancePercent < 75).length
+              ? [
+                  {
+                    id: 'notif-att',
+                    title: `${backend.academic.data.students[0].subjects.filter(s => s.attendancePercent < 75).length} subject(s) below 75% attendance`,
+                    detail: 'Check recovery classes needed',
+                    tone: 'amber' as const,
+                    dest: 'Attendance'
+                  }
+                ]
+              : []),
+            ...(pendingJoinCount > 0
+              ? [
+                  {
+                    id: 'notif-pending-cls',
+                    title: `${pendingJoinCount} class request${pendingJoinCount === 1 ? '' : 's'} pending`,
+                    detail: 'Awaiting teacher approval',
+                    tone: 'purple' as const,
+                    dest: 'My Classes'
+                  }
+                ]
+              : []),
+            ...papers
+              .filter(p => p.type === 'Recent test' && p.completed && p.released)
+              .slice(0, 1)
+              .map(p => ({
+                id: 'notif-rel-' + p.id,
+                title: `${p.subject} · ${p.title} unlocked`,
+                detail: 'Available for review & adaptive drill',
+                tone: 'green' as const,
+                dest: 'Question Papers'
+              }))
+          ];
 
   const results = !query.trim()
     ? []
@@ -265,8 +400,24 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
             kind: 'Deadline',
             title: d.title,
             action: () => navigate(role === 'Student' ? 'Deadlines' : 'Deadlines Manager')
-          }))
-      ].slice(0, 5);
+          })),
+        ...papers
+          .filter(p => (p.title + ' ' + p.subject).toLowerCase().includes(query.toLowerCase()))
+          .map(p => ({
+            kind: 'Paper',
+            title: `${p.subject} · ${p.title}`,
+            action: () => navigate(role === 'Student' ? 'Question Papers' : 'Question Paper Uploads')
+          })),
+        ...(role === 'Teacher' && backend.academic
+          ? backend.academic.data.students
+              .filter(s => (s.name + ' ' + s.id).toLowerCase().includes(query.toLowerCase()))
+              .map(s => ({
+                kind: 'Student',
+                title: `${s.name} (${s.id})`,
+                action: () => navigate('Class Overview')
+              }))
+          : [])
+      ].slice(0, 6);
 
   return (
     <>
@@ -290,7 +441,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
         >
           <div className="space-y-6">
             <a
-              href="#Student/Dashboard"
+              href={'#' + role + '/Dashboard'}
               className="flex items-center gap-2.5 text-xl font-bold tracking-tight text-slate-900 dark:text-white group"
               onClick={e => {
                 e.preventDefault();
@@ -351,6 +502,11 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                         {studentDeadlines.filter(x => x.status !== 'Completed').length}
                       </span>
                     )}
+                    {item === 'Class Join Codes' && role === 'Teacher' && pendingJoinCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300">
+                        {pendingJoinCount}
+                      </span>
+                    )}
                   </a>
                 );
               })}
@@ -366,7 +522,9 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                 <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">
                   {user.name}
                 </strong>
-                <small className="block text-[11px] text-slate-400 dark:text-slate-500 truncate">{user.id}</small>
+                <small className="block text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                  {backend.workspace?.user.rollNo || user.id}
+                </small>
               </div>
             </div>
 
@@ -401,7 +559,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
             </div>
 
             <div className="flex items-center gap-3 flex-1 max-w-md justify-end">
-              <div className="relative w-full max-w-xs">
+              <div ref={searchBoxRef} className="relative w-full max-w-xs">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   ref={searchRef}
@@ -423,8 +581,8 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                         onClick={res.action}
                         className="w-full flex items-center justify-between p-2 rounded-xl text-xs hover:bg-slate-50 dark:hover:bg-white/5 text-left"
                       >
-                        <span className="font-semibold text-slate-900 dark:text-white">{res.title}</span>
-                        <span className="text-[10px] text-slate-400 uppercase font-mono">{res.kind}</span>
+                        <span className="font-semibold text-slate-900 dark:text-white truncate">{res.title}</span>
+                        <span className="text-[10px] text-slate-400 uppercase font-mono shrink-0 ml-2">{res.kind}</span>
                       </button>
                     ))}
                   </div>
@@ -433,14 +591,62 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
 
               <ThemeToggle />
 
-              <button
-                className="relative p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#101625] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5 shadow-2xs"
-                onClick={() => setNotice(!notice)}
-                aria-label="View notifications"
-              >
-                <Bell size={15} />
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-indigo-600" />
-              </button>
+              <div ref={noticeBoxRef} className="relative">
+                <button
+                  className="relative p-2 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#101625] text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-white/5 shadow-2xs"
+                  onClick={() => setNotice(!notice)}
+                  aria-label="View notifications"
+                  aria-expanded={notice}
+                >
+                  <Bell size={15} />
+                  {notifications.length > 0 && (
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-indigo-600" />
+                  )}
+                </button>
+
+                {notice && (
+                  <div
+                    role="region"
+                    aria-label="Workspace notifications"
+                    className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white dark:bg-[#101625] rounded-2xl border border-slate-200/80 dark:border-white/10 shadow-2xl p-3 z-50 space-y-2"
+                  >
+                    <div className="flex items-center justify-between px-1 pb-1 border-b border-slate-100 dark:border-white/10">
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">Notifications</span>
+                      <Badge tone={notifications.length ? 'purple' : 'neutral'}>
+                        {notifications.length} active
+                      </Badge>
+                    </div>
+                    {notifications.length === 0 ? (
+                      <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">
+                        All caught up. No urgent alerts right now.
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5 max-h-72 overflow-y-auto">
+                        {notifications.map(n => (
+                          <button
+                            key={n.id}
+                            onClick={() => {
+                              setNotice(false);
+                              navigate(n.dest);
+                            }}
+                            className="w-full text-left p-2.5 rounded-xl bg-slate-50/70 dark:bg-white/5 hover:bg-indigo-50/70 dark:hover:bg-indigo-950/40 border border-slate-100 dark:border-white/10 transition-colors flex items-start justify-between gap-2"
+                          >
+                            <div className="min-w-0">
+                              <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">
+                                {n.title}
+                              </strong>
+                              <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                {n.detail}
+                              </small>
+                            </div>
+                            <ArrowRight size={12} className="text-indigo-500 shrink-0 mt-1" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </header>
 
@@ -496,7 +702,9 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     deadlines={deadlines}
                     setDeadlines={setDeadlines}
                     papers={papers}
+                    courses={rawCourses}
                     classes={backend.workspace.classes ?? ['CS 2A']}
+                    notify={notify}
                     review={(id: string) => {
                       setReviewId(id);
                       navigate(role === 'Student' ? 'Question Papers' : 'Question Paper Uploads');
@@ -522,6 +730,8 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     flush={backend.flush}
                     notify={notify}
                     classes={backend.workspace.classes}
+                    courses={rawCourses as TeacherCourse[]}
+                    studentsList={backend.academic.data.students}
                   />
                 )}
 
@@ -597,16 +807,58 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     notify={notify}
                     onDirtyChange={setAcademicDraftDirty}
                     classes={backend.workspace.classes}
+                    onRefresh={backend.reload}
                   />
                 )}
 
-                {page === 'Profile' && <Profile user={user} />}
+                {page === 'Profile' && (
+                  <Profile
+                    user={backend.workspace.user}
+                    onUpdated={backend.reload}
+                    notify={notify}
+                  />
+                )}
 
                 {page === 'Class Overview' && (
                   <ClassOverview
                     resources={backend.academic}
                     exportReport={() => exportReport('marks')}
                     classes={backend.workspace.classes}
+                    onRefresh={backend.reload}
+                    notify={notify}
+                    onAssignSupport={
+                      backend.teacher
+                        ? (targetStudent: AcademicStudent) => {
+                            const teachable = backend.academic?.data.teachableSubjects ?? [];
+                            const weakSubject =
+                              [...targetStudent.subjects]
+                                .filter(s => (teachable.length ? teachable.includes(s.subject) : subjects.includes(s.subject)))
+                                .sort((a, b) => a.attendancePercent - b.attendancePercent)[0]?.subject ??
+                              teachable[0] ??
+                              subjects[0];
+                            const supportId = `support-${targetStudent.id.toLowerCase()}-${Date.now().toString(36)}`;
+                            backend.teacher?.setAssignments(prev => [
+                              ...prev,
+                              {
+                                id: supportId,
+                                title: `Support check-in: ${weakSubject}`,
+                                subject: weakSubject,
+                                className: targetStudent.className || 'CS 2A',
+                                notes: `Targeted practice & attendance recovery plan for ${targetStudent.name}.`,
+                                date: getIsoDate(3),
+                                time: '17:00',
+                                audience: 'Selected students',
+                                recipientIds: [targetStudent.id],
+                                remind: true,
+                                closed: false,
+                                submitted: 0,
+                                total: 1
+                              }
+                            ]);
+                            notify(`Targeted support task assigned to ${targetStudent.name} (${weakSubject}).`);
+                          }
+                        : undefined
+                    }
                   />
                 )}
               </>
@@ -626,8 +878,9 @@ function DashboardView({
   deadlines,
   setDeadlines,
   papers,
+  courses = [],
   classes = ['CS 2A'],
-  review
+  notify
 }: {
   user: Account;
   navigate: (page: string) => void;
@@ -636,21 +889,73 @@ function DashboardView({
   deadlines: typeof initialDeadlines;
   setDeadlines: (d: typeof initialDeadlines) => void;
   papers: typeof initialPapers;
+  courses?: (TeacherCourse | StudentCourse)[];
   classes?: string[];
+  notify: (msg: string) => void;
   review: (id: string) => void;
 }) {
   const teacher = user.role === 'Teacher';
   const student = academic.students[0];
   const [selectedClass, setSelectedClass] = useState('All classes');
+  const [plannerState, setPlannerState] = useState<PlannerState | null>(null);
+  const [generatingPlan, setGeneratingPlan] = useState(false);
 
-  const classOptions = [
-    'All classes',
-    ...Array.from(new Set([...classes, ...academic.students.map(s => s.className || 'CS2A')].filter(Boolean)))
-  ];
+  useEffect(() => {
+    let active = true;
+    fetch('/api/planner')
+      .then(r => (r.ok ? r.json() : null))
+      .then(data => {
+        if (active && data) setPlannerState(data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user.id]);
+
+  async function quickGeneratePlan() {
+    if (generatingPlan) return;
+    setGeneratingPlan(true);
+    try {
+      const res = await fetch('/api/planner/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction: '', referenceDate: getIsoDate(0) })
+      });
+      if (!res.ok) throw new Error('Could not generate AI plan.');
+      const next = (await res.json()) as PlannerState;
+      setPlannerState(next);
+      notify(
+        next.meta.engine === 'fallback'
+          ? 'Smart schedule built from your live deadlines and metrics.'
+          : `AI schedule generated via ${next.meta.engine} (${next.meta.model}).`
+      );
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not build AI plan.');
+    } finally {
+      setGeneratingPlan(false);
+    }
+  }
+
+  const normClass = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
+  const classOptions = (() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const raw of [...classes, ...academic.students.map(s => s.className || 'CS2A')]) {
+      const clean = (raw || '').trim();
+      if (!clean) continue;
+      const key = normClass(clean);
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    }
+    return ['All classes', ...list];
+  })();
   const filteredStudents =
     !teacher || selectedClass === 'All classes'
       ? academic.students
-      : academic.students.filter(s => (s.className || 'CS2A') === selectedClass);
+      : academic.students.filter(s => normClass(s.className) === normClass(selectedClass));
 
   const earned = filteredStudents.reduce((sum, s) => sum + s.totalEarned, 0);
   const possible = filteredStudents.reduce((sum, s) => sum + s.totalPossible, 0);
@@ -662,9 +967,22 @@ function DashboardView({
   const pendingScores = (
     !teacher || selectedClass === 'All classes'
       ? assessments
-      : assessments.filter(a => (a.className || 'CS2A') === selectedClass)
+      : assessments.filter(a => normClass(a.className) === normClass(selectedClass))
   ).filter(a => !a.published).length;
   const alerts = filteredStudents.filter(row => row.subjects.some(sub => sub.attendancePercent < 75)).length;
+
+  const pendingJoinCount = teacher
+    ? (courses as TeacherCourse[]).reduce((sum, c) => sum + (c.pendingCount ?? 0), 0)
+    : 0;
+  const approvedCourseCount = !teacher
+    ? (courses as StudentCourse[]).filter(c => c.status === 'approved').length
+    : 0;
+  const activeSubjectCount =
+    approvedCourseCount > 0
+      ? approvedCourseCount
+      : student?.subjects.filter(s => s.held > 0 || s.maximum > 0).length ?? 0;
+
+  const lockedPapers = papers.filter(p => p.type === 'Recent test' && (!p.completed || !p.released));
 
   const metrics = teacher
     ? [
@@ -687,7 +1005,7 @@ function DashboardView({
           value: String(pendingScores).padStart(2, '0'),
           note: 'Assessments awaiting publication',
           icon: 'Clock',
-          tone: 'amber-text'
+          tone: pendingScores ? 'amber-text' : 'muted'
         },
         {
           label: 'Students needing support',
@@ -700,22 +1018,27 @@ function DashboardView({
     : [
         {
           label: 'Semester attendance',
-          value: student ? `${student.attendancePercent.toFixed(1)}%` : '88.3%',
-          note: 'Above 75% examination threshold',
+          value: student && student.held > 0 ? `${student.attendancePercent.toFixed(1)}%` : '—',
+          note:
+            student && student.held > 0
+              ? student.attendancePercent >= 75
+                ? 'Above 75% examination threshold'
+                : 'Below 75% — check recovery plan'
+              : 'No attendance sessions recorded yet',
           icon: 'CalendarCheck',
-          tone: 'muted'
+          tone: student && student.held > 0 && student.attendancePercent < 75 ? 'amber-text' : 'muted'
         },
         {
           label: 'Semester grade average',
-          value: student?.semesterAverage ? `${student.semesterAverage.toFixed(1)}%` : '82.0%',
-          note: 'From published teacher assessments',
+          value: student?.semesterAverage ? `${student.semesterAverage.toFixed(1)}%` : '—',
+          note: student?.semesterAverage ? 'From published teacher assessments' : 'No published scores yet',
           icon: 'ChartNoAxesCombined1',
           tone: 'muted'
         },
         {
           label: 'Credits in progress',
-          value: '20',
-          note: '5 enrolled subjects in Semester 4',
+          value: String(activeSubjectCount * 4),
+          note: `${activeSubjectCount} enrolled subject${activeSubjectCount === 1 ? '' : 's'}`,
           icon: 'BookOpen',
           tone: 'muted'
         },
@@ -729,6 +1052,38 @@ function DashboardView({
       ];
 
   const upcoming = deadlines.filter(d => d.status !== 'Completed').slice(0, 3);
+  const plannerBlocks = (plannerState?.blocks ?? []).filter(b => b.status !== 'skipped').slice(0, 3);
+
+  const teacherActions: [string, string, string][] = [
+    [
+      pendingJoinCount > 0
+        ? `Approve ${pendingJoinCount} pending class request${pendingJoinCount === 1 ? '' : 's'}`
+        : 'Class join codes & enrollments',
+      pendingJoinCount > 0
+        ? 'Students waiting to join your subjects'
+        : `${courses.length} active class section${courses.length === 1 ? '' : 's'}`,
+      'Class Join Codes'
+    ],
+    [
+      pendingScores > 0 ? `Publish ${pendingScores} pending assessment${pendingScores === 1 ? '' : 's'}` : 'Review assessment scores',
+      'Your assigned subjects · Database records',
+      'Student Marks Entry'
+    ],
+    [
+      lockedPapers.length > 0
+        ? `Release ${lockedPapers[0].subject} · ${lockedPapers[0].title}`
+        : 'Question paper library up to date',
+      lockedPapers.length > 0
+        ? `${lockedPapers.length} test paper${lockedPapers.length === 1 ? '' : 's'} currently locked`
+        : 'All completed test papers released',
+      'Question Paper Uploads'
+    ],
+    [
+      `Check in with ${alerts} student${alerts === 1 ? '' : 's'}`,
+      alerts > 0 ? 'Attendance below 75% in at least one subject' : 'All students above 75% threshold',
+      'Class Overview'
+    ]
+  ];
 
   return (
     <div className="space-y-6">
@@ -762,12 +1117,7 @@ function DashboardView({
           >
             {teacher ? (
               <div className="space-y-3">
-                {[
-                  ['Class join codes & student requests', 'Manage join codes and approve pending student requests', 'Class Join Codes'],
-                  ['Review assessment scores', 'Your assigned subjects · Database records', 'Student Marks Entry'],
-                  ['Release completed test paper', 'Data Structures · Unit Test 3', 'Question Paper Uploads'],
-                  [`Check in with ${alerts} students`, 'Attendance below 75% in at least one subject', 'Class Overview']
-                ].map(([title, subtitle, dest]) => (
+                {teacherActions.map(([title, subtitle, dest]) => (
                   <div
                     key={title}
                     className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
@@ -788,31 +1138,37 @@ function DashboardView({
               </div>
             ) : (
               <div className="space-y-3">
-                {upcoming.map(d => (
-                  <div
-                    key={d.id}
-                    className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
-                  >
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="checkbox"
-                        checked={d.status === 'Completed'}
-                        onChange={() =>
-                          setDeadlines(
-                            deadlines.map(x => (x.id === d.id ? { ...x, status: 'Completed' } : x))
-                          )
-                        }
-                      />
-                      <div>
-                        <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{d.title}</strong>
-                        <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                          {d.subject} · {d.origin}
-                        </small>
+                {upcoming.length === 0 ? (
+                  <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">
+                    No open deadlines right now. Add a personal goal or join a class to sync assignments.
+                  </p>
+                ) : (
+                  upcoming.map(d => (
+                    <div
+                      key={d.id}
+                      className="flex items-center justify-between p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
+                    >
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="checkbox"
+                          checked={d.status === 'Completed'}
+                          onChange={() =>
+                            setDeadlines(
+                              deadlines.map(x => (x.id === d.id ? { ...x, status: 'Completed' } : x))
+                            )
+                          }
+                        />
+                        <div>
+                          <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{d.title}</strong>
+                          <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {d.subject} · {d.origin}
+                          </small>
+                        </div>
                       </div>
+                      <Badge tone={d.origin === 'Personal' ? 'blue' : 'purple'}>{d.date}</Badge>
                     </div>
-                    <Badge tone={d.origin === 'Personal' ? 'blue' : 'purple'}>{d.date}</Badge>
-                  </div>
-                ))}
+                  ))
+                )}
               </div>
             )}
           </Panel>
@@ -828,8 +1184,80 @@ function DashboardView({
         {/* Right Column (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
           <Panel
+            title={teacher ? 'AI Workload & Focus Plan' : 'AI Study Plan Preview'}
+            subtitle={
+              plannerBlocks.length > 0
+                ? plannerState?.meta.summary || `${plannerBlocks.length} prioritized blocks ready`
+                : 'Auto-prioritized around your deadlines, marks, and attendance'
+            }
+            action={
+              <button
+                onClick={() => navigate(teacher ? 'Deadlines Manager' : 'Deadlines')}
+                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+              >
+                Open planner →
+              </button>
+            }
+          >
+            {plannerBlocks.length > 0 ? (
+              <div className="space-y-2.5">
+                {plannerBlocks.map(b => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-2 p-3 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
+                  >
+                    <div className="min-w-0">
+                      <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">
+                        {b.title}
+                      </strong>
+                      <small className="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 font-mono">
+                        {b.date} · {b.startTime}–{b.endTime} · {b.subject}
+                      </small>
+                    </div>
+                    <Badge tone={b.status === 'completed' ? 'green' : 'purple'}>
+                      {b.status === 'completed' ? 'Done' : b.tag}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-4 rounded-xl border border-dashed border-indigo-200 dark:border-indigo-500/30 bg-indigo-50/40 dark:bg-indigo-950/20 text-center space-y-2">
+                <Sparkles size={18} className="mx-auto text-indigo-600 dark:text-indigo-400" />
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  No AI schedule generated yet
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Build a 5-day prioritized plan directly from your live academic state.
+                </p>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-4">
+              <Magnet padding={6} magnetStrength={2}>
+                <button
+                  type="button"
+                  disabled={generatingPlan}
+                  onClick={() => void quickGeneratePlan()}
+                  className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-xs font-semibold shadow-xs transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Sparkles size={13} />
+                  <span>{generatingPlan ? 'Building…' : plannerBlocks.length ? 'Refresh AI Plan' : 'Generate AI Plan'}</span>
+                </button>
+              </Magnet>
+              <button
+                type="button"
+                onClick={() => navigate(teacher ? 'Attendance Tracker' : 'My Classes')}
+                className="w-full py-2 rounded-xl border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
+              >
+                <BookOpen size={13} />
+                <span>{teacher ? 'Take attendance' : 'Manage Classes'}</span>
+              </button>
+            </div>
+          </Panel>
+
+          <Panel
             title="Today's schedule"
-            subtitle={`${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · 3 sessions scheduled`}
+            subtitle={`${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · Timetable`}
             action={
               <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
                 {teacher ? (selectedClass === 'All classes' ? `${Math.max(1, classOptions.length - 1)} classes` : selectedClass) : (student?.className || 'CS 2A')}
@@ -857,22 +1285,6 @@ function DashboardView({
                 </div>
               ))}
             </div>
-            {teacher ? (
-              <button
-                onClick={() => navigate('Attendance Tracker')}
-                className="w-full mt-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors"
-              >
-                Take attendance
-              </button>
-            ) : (
-              <button
-                onClick={() => navigate('My Classes')}
-                className="w-full mt-4 py-2 rounded-xl border border-indigo-200 dark:border-indigo-900/50 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/30 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
-              >
-                <BookOpen size={13} />
-                <span>Manage Enrolled Classes</span>
-              </button>
-            )}
           </Panel>
         </div>
       </div>
@@ -880,7 +1292,38 @@ function DashboardView({
   );
 }
 
-function Profile({ user }: { user: Account }) {
+function Profile({
+  user,
+  onUpdated,
+  notify
+}: {
+  user: Account;
+  onUpdated: () => void;
+  notify: (msg: string) => void;
+}) {
+  const [rollNo, setRollNo] = useState(user.rollNo || user.id);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setRollNo(user.rollNo || user.id);
+  }, [user.rollNo, user.id]);
+
+  async function saveRoll(e: React.FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    try {
+      const res = await updateStudentRollNo(user.id, rollNo);
+      setRollNo(res.rollNo);
+      notify(`Roll number updated to ${res.rollNo}.`);
+      onUpdated();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not update roll number.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <div className="space-y-6 max-w-2xl">
       <Heading
@@ -895,6 +1338,34 @@ function Profile({ user }: { user: Account }) {
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Full name</label>
             <input readOnly value={user.name} className="w-full text-xs bg-slate-50 dark:bg-white/5" />
           </div>
+
+          {user.role === 'Student' && (
+            <form onSubmit={saveRoll} className="space-y-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                University Roll Number
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  value={rollNo}
+                  onChange={e => setRollNo(e.target.value.toUpperCase())}
+                  maxLength={30}
+                  placeholder="e.g. CS2409"
+                  className="flex-1 text-xs font-mono uppercase"
+                />
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50 transition-colors"
+                >
+                  {saving ? 'Saving…' : 'Save roll no'}
+                </button>
+              </div>
+              <small className="block text-[11px] text-slate-400 dark:text-slate-500">
+                Shown in your teacher’s attendance tracker, marks entry, and class overview.
+              </small>
+            </form>
+          )}
+
           <div className="space-y-1.5">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Account ID</label>
             <input readOnly value={user.id} className="w-full text-xs bg-slate-50 dark:bg-white/5 font-mono" />

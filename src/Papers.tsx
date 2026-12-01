@@ -1,6 +1,17 @@
-import { useState } from 'react';
-import { codes, type Paper, questions, subjects } from './data';
-import { Badge, Heading, Icon, Panel, Select, useStored, Magnet, useTheme } from './ui';
+import { useEffect, useState } from 'react';
+import { type Paper, questions, subjects } from './data';
+import {
+  arrayBufferToBase64,
+  downloadPaperFile,
+  fetchPaperReview,
+  fetchQuizMastery,
+  savePaperReview,
+  updatePaperRelease,
+  uploadPaper,
+  type QuizMastery
+} from './backend';
+import { Badge, Heading, Panel, Select, Magnet } from './ui';
+import { MicroQuizModal } from './MicroQuizModal';
 import {
   History,
   Eye,
@@ -9,11 +20,8 @@ import {
   Lock,
   ArrowRight,
   CloudUpload,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  FileCheck,
-  ChevronDown
+  ChevronDown,
+  Sparkles
 } from 'lucide-react';
 
 type Notify = (s: string) => void;
@@ -23,58 +31,7 @@ async function openPaper(paper: Paper, download: boolean, notify: Notify) {
     notify('This test paper is locked until your teacher releases it.');
     return;
   }
-  const blob = await getFile(paper.id);
-  if (!blob) {
-    notify('No PDF is attached to this sample record. Upload a PDF in the teacher workspace to try this action.');
-    return;
-  }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  if (download) a.download = paper.file || paper.subject + '.pdf';
-  else {
-    a.target = '_blank';
-    a.rel = 'noopener';
-  }
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60000);
-}
-
-function fileDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const request = indexedDB.open('scholarly-files', 1);
-    request.onupgradeneeded = () => request.result.createObjectStore('papers');
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-async function putFile(id: string, file: File) {
-  const db = await fileDB();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction('papers', 'readwrite');
-      tx.objectStore('papers').put(file, id);
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-async function getFile(id: string): Promise<Blob | undefined> {
-  const db = await fileDB();
-  try {
-    return await new Promise((resolve, reject) => {
-      const req = db.transaction('papers').objectStore('papers').get(id);
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-  } finally {
-    db.close();
-  }
+  await downloadPaperFile(paper.id, paper.file || `${paper.subject}.pdf`, download);
 }
 
 const reviewContent = [
@@ -145,6 +102,28 @@ export function PaperLibrary({
   const [year, setYear] = useState('All years');
   const [history, setHistory] = useState(false);
   const [openReview, setOpenReview] = useState<string | null>(subjects[0]);
+  const [quizTarget, setQuizTarget] = useState<{ subject: string; topic: string } | null>(null);
+  const [mastery, setMastery] = useState<QuizMastery | null>(null);
+  const [scoreTotal, setScoreTotal] = useState<number>(() => questions.reduce((sum, q) => sum + q.score, 0));
+
+  useEffect(() => {
+    let active = true;
+    void fetchQuizMastery()
+      .then(data => {
+        if (active) setMastery(data);
+      })
+      .catch(() => {});
+    void fetchPaperReview('ds2')
+      .then(res => {
+        if (active && res.scores) {
+          setScoreTotal(res.scores.reduce((sum, n) => sum + n, 0));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visible = papers.filter(
     p => (subject === 'All subjects' || p.subject === subject) && (year === 'All years' || p.year === year)
@@ -152,10 +131,10 @@ export function PaperLibrary({
   const archive = visible.filter(p => p.type === 'Previous year');
   const recent = visible.filter(p => p.type === 'Recent test' && (p.id !== 'ds3' || p.released));
 
-  const [reviewScores] = useStored<number[]>('review:ds2', questions.map(q => q.score));
-  const scoreTotal = reviewScores.reduce((sum, n) => sum + n, 0);
   const open = (paper: Paper, download: boolean) =>
-    void openPaper(paper, download, notify).catch(() => notify('Could not open the stored PDF.'));
+    void openPaper(paper, download, notify).catch(err =>
+      notify(err instanceof Error ? err.message : 'Could not open the stored PDF.')
+    );
 
   return (
     <div className="space-y-6">
@@ -437,21 +416,34 @@ export function PaperLibrary({
                           </div>
 
                           {/* CTA */}
-                          <Magnet padding={8} magnetStrength={2}>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <Magnet padding={6} magnetStrength={2}>
+                              <button
+                                className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5"
+                                onClick={() => {
+                                  const paper = papers.find(
+                                    p => p.subject === s && p.type === 'Recent test' && p.released && p.completed
+                                  );
+                                  if (paper) review(paper.id);
+                                  else notify('No released assessment with question-level scores is available for ' + s + '.');
+                                }}
+                              >
+                                <span>Review {s.split(' ')[0]}</span>
+                                <ArrowRight size={13} />
+                              </button>
+                            </Magnet>
                             <button
-                              className="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl shadow-xs transition-all flex items-center justify-center gap-1.5"
-                              onClick={() => {
-                                const paper = papers.find(
-                                  p => p.subject === s && p.type === 'Recent test' && p.released && p.completed
-                                );
-                                if (paper) review(paper.id);
-                                else notify('No released assessment with question-level scores is available for ' + s + '.');
-                              }}
+                              type="button"
+                              onClick={() => setQuizTarget({ subject: s, topic: content.topics[0]?.name ?? '' })}
+                              className="w-full py-2 rounded-xl border border-indigo-200 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/30 hover:bg-indigo-100/80 dark:hover:bg-indigo-900/40 text-indigo-700 dark:text-indigo-300 text-xs font-semibold transition-all flex items-center justify-center gap-1.5"
                             >
-                              <span>Review {s}</span>
-                              <ArrowRight size={13} />
+                              <Sparkles size={13} />
+                              <span>
+                                Adaptive drill
+                                {mastery?.bySubject[s] ? ` (${mastery.bySubject[s].masteryPercent}%)` : ''}
+                              </span>
                             </button>
-                          </Magnet>
+                          </div>
                         </div>
                       )}
                     </div>
@@ -461,6 +453,16 @@ export function PaperLibrary({
           </Panel>
         </div>
       </div>
+
+      {quizTarget && (
+        <MicroQuizModal
+          subject={quizTarget.subject}
+          topic={quizTarget.topic}
+          onClose={() => setQuizTarget(null)}
+          onCompleted={nextMastery => setMastery(nextMastery)}
+          notify={notify}
+        />
+      )}
     </div>
   );
 }
@@ -476,10 +478,29 @@ export function PaperReview({ paper, back, notify }: { paper: Paper; back: () =>
         { topic: 'Transactions', description: 'Explain the ACID properties.', max: 5, score: 5 }
       ];
 
-  const [saved, setSaved] = useStored<number[]>('review:' + paper.id, questionSet.map(q => q.score));
-  const [scores, setScores] = useState<(number | '')[]>(saved);
+  const [scores, setScores] = useState<(number | '')[]>(() => questionSet.map(q => q.score));
+  const [savingReview, setSavingReview] = useState(false);
+  const [drillTopic, setDrillTopic] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPaperReview(paper.id)
+      .then(res => {
+        if (active && res.scores && res.scores.length === questionSet.length) {
+          setScores(res.scores);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [paper.id, questionSet.length]);
+
   const total = scores.reduce<number>((sum, n) => sum + Number(n), 0);
   const max = questionSet.reduce((n, q) => n + q.max, 0);
+  const weakest = [...questionSet]
+    .map((q, i) => ({ ...q, score: Number(scores[i]) }))
+    .sort((a, b) => a.score / a.max - b.score / b.max)[0];
 
   return (
     <div className="space-y-6">
@@ -528,11 +549,19 @@ export function PaperReview({ paper, back, notify }: { paper: Paper; back: () =>
         <div className="lg:col-span-7">
           <Panel title="Question-level scores" subtitle="Enter earned marks to update your personal topic analysis.">
             <form
-              onSubmit={e => {
+              onSubmit={async e => {
                 e.preventDefault();
-                if (scores.some(x => x === '')) return;
-                setSaved(scores as number[]);
-                notify('Personal question scores saved. Official marks are unchanged.');
+                if (scores.some(x => x === '') || savingReview) return;
+                setSavingReview(true);
+                try {
+                  const res = await savePaperReview(paper.id, scores.map(Number));
+                  setScores(res.scores);
+                  notify('Question scores saved to your workspace. Official marks are unchanged.');
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Could not save review scores.');
+                } finally {
+                  setSavingReview(false);
+                }
               }}
               className="space-y-4"
             >
@@ -633,15 +662,34 @@ export function PaperReview({ paper, back, notify }: { paper: Paper; back: () =>
                 ))}
             </div>
 
-            <div className="mt-5 p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-xs text-indigo-900 dark:text-indigo-200">
-              <strong className="block font-bold">A focused 30-minute plan</strong>
-              <p className="mt-0.5 text-indigo-800/80 dark:text-indigo-300/80">
-                Review the weakest topic for 15 minutes, then solve two related questions for 15 minutes.
-              </p>
+            <div className="mt-5 p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 text-xs text-indigo-900 dark:text-indigo-200 space-y-2.5">
+              <div>
+                <strong className="block font-bold">A focused 30-minute plan</strong>
+                <p className="mt-0.5 text-indigo-800/80 dark:text-indigo-300/80">
+                  Review {weakest?.topic ?? 'the weakest topic'} for 15 minutes, then test your recall with a quick drill.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrillTopic(weakest?.topic ?? '')}
+                className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Sparkles size={13} />
+                <span>Practice weak topic: {weakest?.topic ?? paper.subject}</span>
+              </button>
             </div>
           </Panel>
         </div>
       </div>
+
+      {drillTopic !== null && (
+        <MicroQuizModal
+          subject={paper.subject}
+          topic={drillTopic}
+          onClose={() => setDrillTopic(null)}
+          notify={notify}
+        />
+      )}
     </div>
   );
 }
@@ -680,8 +728,8 @@ export function PaperUpload({
       notify('Choose a PDF document.');
       return;
     }
-    if (candidate.size > 20 * 1024 * 1024) {
-      notify('Choose a PDF smaller than 20 MB.');
+    if (candidate.size > 8 * 1024 * 1024) {
+      notify('Choose a PDF smaller than 8 MB.');
       return;
     }
     setFile(candidate);
@@ -703,26 +751,24 @@ export function PaperUpload({
         notify('This file does not contain a valid PDF header.');
         return;
       }
-      const id = crypto.randomUUID();
-      await putFile(id, file);
-      setPapers([
-        ...papers,
-        {
-          id,
-          subject,
-          className,
-          title: title.trim(),
-          year,
-          type,
-          completed: type === 'Previous year' || completed,
-          released: !draft && (type === 'Previous year' || (completed && released)),
-          file: file.name
-        }
-      ]);
+      const buffer = await file.arrayBuffer();
+      const contentBase64 = arrayBufferToBase64(buffer);
+      const created = await uploadPaper({
+        title: title.trim(),
+        subject,
+        className,
+        year,
+        type,
+        completed: type === 'Previous year' || completed,
+        released: !draft && (type === 'Previous year' || (completed && released)),
+        fileName: file.name,
+        contentBase64
+      });
+      setPapers([created, ...papers]);
       setFile(null);
-      notify(draft ? 'Paper draft saved on this device.' : 'Paper saved on this device.');
-    } catch {
-      notify('The file could not be saved. Browser storage may be full or unavailable.');
+      notify(draft ? 'Paper saved as locked draft on server.' : 'Paper uploaded and synced to server.');
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'The PDF could not be uploaded.');
     } finally {
       setBusy(false);
     }
@@ -751,7 +797,7 @@ export function PaperUpload({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Upload Form (7 cols) */}
         <div className="lg:col-span-7">
-          <Panel title="Upload question paper" subtitle="PDF files only · Maximum size 20 MB">
+          <Panel title="Upload question paper" subtitle="PDF files only · Maximum size 8 MB">
             <form
               onSubmit={e => {
                 e.preventDefault();
@@ -967,13 +1013,22 @@ export function PaperUpload({
                       </Badge>
                       <button
                         className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline transition-colors"
-                        onClick={() => {
-                          if (!p.completed) {
-                            setPapers(papers.map(x => (x.id === p.id ? { ...x, completed: true } : x)));
-                            notify('Test marked completed. It can now be released.');
-                          } else {
-                            setPapers(papers.map(x => (x.id === p.id ? { ...x, released: !x.released } : x)));
-                            notify(p.released ? 'Paper locked.' : 'Paper released to the student demo workspace.');
+                        onClick={async () => {
+                          try {
+                            const patch = !p.completed
+                              ? { completed: true }
+                              : { released: !p.released };
+                            const updated = await updatePaperRelease(p.id, patch);
+                            setPapers(papers.map(x => (x.id === p.id ? updated : x)));
+                            notify(
+                              !p.completed
+                                ? 'Test marked completed. It can now be released.'
+                                : updated.released
+                                  ? 'Paper released to enrolled students.'
+                                  : 'Paper locked.'
+                            );
+                          } catch (err) {
+                            notify(err instanceof Error ? err.message : 'Could not update paper state.');
                           }
                         }}
                       >

@@ -6,7 +6,7 @@ import ShinyText from './components/react-bits/ShinyText';
 import Particles from './components/react-bits/Particles';
 import { useTheme, ThemeToggle } from './ui';
 
-export type Account = { id: string; name: string; role: 'Student' | 'Teacher' };
+export type Account = { id: string; name: string; role: 'Student' | 'Teacher'; rollNo?: string };
 
 export async function authRequest(path: string, body?: unknown) {
   const response = await fetch('/api/auth/' + path, {
@@ -65,7 +65,14 @@ export function AuthGate({ children }: { children: (user: Account, logout: () =>
   }, [attempt]);
 
   const logout = async () => {
-    await authRequest('sign-out', {});
+    await Promise.allSettled([
+      authRequest('sign-out', {}),
+      fetch('/api/demo/session', {
+        method: 'DELETE',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' }
+      })
+    ]);
     setUser(null);
     location.hash = 'Login';
   };
@@ -107,6 +114,41 @@ function AuthPage({ onAuthenticated }: { onAuthenticated: () => Promise<void> })
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [demoEnabled, setDemoEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/auth/demo-status')
+      .then(r => (r.ok ? r.json() : { demoEnabled: false }))
+      .then(data => {
+        if (active && data?.demoEnabled) setDemoEnabled(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function enterDemo(role: 'Student' | 'Teacher') {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const response = await fetch('/api/demo/session', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ role })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result?.error ?? 'Demo login failed.');
+      await onAuthenticated();
+    } catch (problem) {
+      setError(problem instanceof Error ? problem.message : 'Unable to enter demo workspace.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   useEffect(() => {
     const route = () => {
@@ -262,6 +304,7 @@ function AuthPage({ onAuthenticated }: { onAuthenticated: () => Promise<void> })
                   ...(signup
                     ? {
                         name: String(form.get('name')).trim(),
+                        rollNo: String(form.get('rollNo') ?? '').trim(),
                         invitationCode: String(form.get('invitationCode')).trim()
                       }
                     : {})
@@ -277,16 +320,30 @@ function AuthPage({ onAuthenticated }: { onAuthenticated: () => Promise<void> })
           >
             <fieldset disabled={busy} className="space-y-4 border-0 p-0 m-0">
               {signup && (
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Full name</label>
-                  <input
-                    name="name"
-                    autoComplete="name"
-                    placeholder="Alex Morgan"
-                    required
-                    maxLength={100}
-                    className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101625] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Full name</label>
+                    <input
+                      name="name"
+                      autoComplete="name"
+                      placeholder="Alex Morgan"
+                      required
+                      maxLength={100}
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101625] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                      Roll number <span className="font-normal text-slate-400">(optional)</span>
+                    </label>
+                    <input
+                      name="rollNo"
+                      autoComplete="off"
+                      placeholder="e.g. CS2409"
+                      maxLength={30}
+                      className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#101625] px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all shadow-2xs font-mono uppercase"
+                    />
+                  </div>
                 </div>
               )}
 
@@ -396,7 +453,36 @@ function AuthPage({ onAuthenticated }: { onAuthenticated: () => Promise<void> })
             </a>
           </p>
 
-          <p className="mt-8 text-center text-[11px] text-slate-400 dark:text-slate-500">
+          {demoEnabled && (
+            <div className="mt-5 p-3.5 rounded-2xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/60 dark:bg-indigo-950/30 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                  Quick Evaluator Demo
+                </span>
+                <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">1-click workspace access</span>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void enterDemo('Student')}
+                  className="px-3 py-2 rounded-xl bg-white dark:bg-[#101625] border border-slate-200 dark:border-white/10 hover:border-indigo-400 text-[11px] font-semibold text-slate-800 dark:text-slate-200 transition-colors"
+                >
+                  Student · Alex
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void enterDemo('Teacher')}
+                  className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-colors"
+                >
+                  Teacher · Dr. Maya
+                </button>
+              </div>
+            </div>
+          )}
+
+          <p className="mt-6 text-center text-[11px] text-slate-400 dark:text-slate-500">
             Your workspace is private to your account.
           </p>
         </div>

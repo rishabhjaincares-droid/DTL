@@ -50,7 +50,7 @@ test('Teacher views courses, join codes, and student enrollment lifecycle', asyn
 
   // 2. Student joins a new un-enrolled course (or re-requests)
   // Let's create a fresh student
-  f.app.store.db.prepare("INSERT INTO users VALUES('student-fresh','Student','Fresh Student','unassigned-fresh')").run();
+  f.app.store.db.prepare("INSERT INTO users(id, role, name, class_id, roll_no) VALUES('student-fresh','Student','Fresh Student','unassigned-fresh','CS2499')").run();
   const tokenFresh = f.app.store.db.prepare("INSERT INTO sessions VALUES('fresh-token','student-fresh',?)").run(Date.now() + 86400000);
   const freshToken = '0000000000000000000000000000000000000000000000000000000000000001';
   // Use direct hash

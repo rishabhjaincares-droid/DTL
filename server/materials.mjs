@@ -4,8 +4,8 @@ import { requireThat } from './validation.mjs';
 
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 
-export function createMaterials(db, transaction) {
-  db.exec(`
+export async function createMaterials(db) {
+  await db.exec(`
     CREATE TABLE IF NOT EXISTS study_materials(
       id TEXT PRIMARY KEY,
       teacher_id TEXT NOT NULL REFERENCES users(id),
@@ -15,15 +15,15 @@ export function createMaterials(db, transaction) {
       description TEXT NOT NULL DEFAULT '',
       file_name TEXT NOT NULL,
       mime_type TEXT NOT NULL,
-      file_size INTEGER NOT NULL,
+      file_size BIGINT NOT NULL,
       content BLOB NOT NULL,
-      created_at INTEGER NOT NULL
+      created_at BIGINT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_study_materials_teacher ON study_materials(teacher_id);
   `);
 
-  if (!db.prepare("SELECT value FROM meta WHERE key='materials_seeded'").get()) {
-    transaction(() => {
+  if (!(await db.get("SELECT value FROM meta WHERE key='materials_seeded'"))) {
+    await db.transaction(async () => {
       const now = Date.now();
       const samples = [
         {
@@ -52,7 +52,8 @@ export function createMaterials(db, transaction) {
 
       for (const s of samples) {
         const buf = Buffer.from(s.text, 'utf8');
-        db.prepare('INSERT OR IGNORE INTO study_materials VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(
+        await db.run(
+          'INSERT INTO study_materials VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING',
           s.id,
           s.teacherId,
           s.subject,
@@ -67,46 +68,62 @@ export function createMaterials(db, transaction) {
         );
       }
 
-      db.prepare("INSERT OR IGNORE INTO meta VALUES('materials_seeded', 1)").run();
+      await db.run("INSERT INTO meta VALUES('materials_seeded', 1) ON CONFLICT (key) DO NOTHING");
     });
   }
 
-  function listMaterials(user) {
-    if (user.role === 'Teacher') {
-      return db
-        .prepare(
-          `SELECT m.id, m.teacher_id AS teacherId, u.name AS teacherName, m.subject, m.class_name AS className,
-                  m.title, m.description, m.file_name AS fileName, m.mime_type AS mimeType,
-                  m.file_size AS fileSize, m.created_at AS createdAt
-           FROM study_materials m
-           JOIN users u ON u.id = m.teacher_id
-           WHERE m.teacher_id = ?
-           ORDER BY m.created_at DESC`
-        )
-        .all(user.id);
-    }
-
-    return db
-      .prepare(
-        `SELECT DISTINCT m.id, m.teacher_id AS teacherId, u.name AS teacherName, m.subject, m.class_name AS className,
-                m.title, m.description, m.file_name AS fileName, m.mime_type AS mimeType,
-                m.file_size AS fileSize, m.created_at AS createdAt
-         FROM study_materials m
-         JOIN users u ON u.id = m.teacher_id
-         WHERE EXISTS (
-           SELECT 1 FROM course_enrollments e
-           JOIN courses c ON c.id = e.course_id
-           WHERE e.student_id = ?
-             AND e.status = 'approved'
-             AND c.teacher_id = m.teacher_id
-             AND REPLACE(c.class_name, ' ', '') = REPLACE(m.class_name, ' ', '')
-         )
-         ORDER BY m.created_at DESC`
-      )
-      .all(user.id);
+  function normalizeRow(row) {
+    return {
+      id: row.id,
+      teacherId: row.teacherId,
+      teacherName: row.teacherName,
+      subject: row.subject,
+      className: row.className,
+      title: row.title,
+      description: row.description,
+      fileName: row.fileName,
+      mimeType: row.mimeType,
+      fileSize: Number(row.fileSize),
+      createdAt: Number(row.createdAt)
+    };
   }
 
-  function uploadMaterial(user, body) {
+  async function listMaterials(user) {
+    if (user.role === 'Teacher') {
+      const rows = await db.all(
+        `SELECT m.id, m.teacher_id AS "teacherId", u.name AS "teacherName", m.subject, m.class_name AS "className",
+                m.title, m.description, m.file_name AS "fileName", m.mime_type AS "mimeType",
+                m.file_size AS "fileSize", m.created_at AS "createdAt"
+         FROM study_materials m
+         JOIN users u ON u.id = m.teacher_id
+         WHERE m.teacher_id = ?
+         ORDER BY m.created_at DESC`,
+        user.id
+      );
+      return rows.map(normalizeRow);
+    }
+
+    const rows = await db.all(
+      `SELECT DISTINCT m.id, m.teacher_id AS "teacherId", u.name AS "teacherName", m.subject, m.class_name AS "className",
+              m.title, m.description, m.file_name AS "fileName", m.mime_type AS "mimeType",
+              m.file_size AS "fileSize", m.created_at AS "createdAt"
+       FROM study_materials m
+       JOIN users u ON u.id = m.teacher_id
+       WHERE EXISTS (
+         SELECT 1 FROM course_enrollments e
+         JOIN courses c ON c.id = e.course_id
+         WHERE e.student_id = ?
+           AND e.status = 'approved'
+           AND c.teacher_id = m.teacher_id
+           AND REPLACE(c.class_name, ' ', '') = REPLACE(m.class_name, ' ', '')
+       )
+       ORDER BY m.created_at DESC`,
+      user.id
+    );
+    return rows.map(normalizeRow);
+  }
+
+  async function uploadMaterial(user, body) {
     requireThat(user.role === 'Teacher', 'Only teachers can upload study materials.', 403);
     const title = typeof body?.title === 'string' ? body.title.trim() : '';
     const subject = typeof body?.subject === 'string' ? body.subject.trim() : '';
@@ -122,7 +139,10 @@ export function createMaterials(db, transaction) {
       'application/vnd.ms-excel',
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       'text/plain',
-      'image/png', 'image/jpeg', 'image/gif', 'image/webp',
+      'image/png',
+      'image/jpeg',
+      'image/gif',
+      'image/webp'
     ]);
     const rawMime = typeof body?.mimeType === 'string' ? body.mimeType.trim() : '';
     const mimeType = ALLOWED_MIME.has(rawMime) ? rawMime : 'application/octet-stream';
@@ -141,7 +161,8 @@ export function createMaterials(db, transaction) {
     const createdAt = Date.now();
     const safeName = fileName.replace(/[\r\n"\\/]+/g, '_');
 
-    db.prepare('INSERT INTO study_materials VALUES(?,?,?,?,?,?,?,?,?,?,?)').run(
+    await db.run(
+      'INSERT INTO study_materials VALUES(?,?,?,?,?,?,?,?,?,?,?)',
       id,
       user.id,
       subject,
@@ -170,32 +191,33 @@ export function createMaterials(db, transaction) {
     };
   }
 
-  function deleteMaterial(user, id) {
+  async function deleteMaterial(user, id) {
     requireThat(user.role === 'Teacher', 'Only teachers can delete study materials.', 403);
-    const existing = db.prepare('SELECT teacher_id FROM study_materials WHERE id = ?').get(id);
+    const existing = await db.get('SELECT teacher_id FROM study_materials WHERE id = ?', id);
     requireThat(existing, 'Study material not found.', 404);
     requireThat(existing.teacher_id === user.id, 'You can only delete your own study materials.', 403);
-    db.prepare('DELETE FROM study_materials WHERE id = ?').run(id);
+    await db.run('DELETE FROM study_materials WHERE id = ?', id);
     return { ok: true };
   }
 
-  function downloadMaterial(user, id) {
-    const row = db.prepare('SELECT * FROM study_materials WHERE id = ?').get(id);
+  async function downloadMaterial(user, id) {
+    const row = await db.get('SELECT * FROM study_materials WHERE id = ?', id);
     requireThat(row, 'Study material not found.', 404);
 
     if (user.role === 'Teacher') {
       requireThat(row.teacher_id === user.id, 'You do not have access to this study material.', 403);
     } else {
-      const enrolled = db
-        .prepare(
-          `SELECT 1 FROM course_enrollments e
-           JOIN courses c ON c.id = e.course_id
-           WHERE e.student_id = ?
-             AND e.status = 'approved'
-             AND c.teacher_id = ?
-             AND REPLACE(c.class_name, ' ', '') = REPLACE(?, ' ', '')`
-        )
-        .get(user.id, row.teacher_id, row.class_name);
+      const enrolled = await db.get(
+        `SELECT 1 FROM course_enrollments e
+         JOIN courses c ON c.id = e.course_id
+         WHERE e.student_id = ?
+           AND e.status = 'approved'
+           AND c.teacher_id = ?
+           AND REPLACE(c.class_name, ' ', '') = REPLACE(?, ' ', '')`,
+        user.id,
+        row.teacher_id,
+        row.class_name
+      );
       requireThat(enrolled, 'You are not enrolled with the teacher for this class.', 403);
     }
 
