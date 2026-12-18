@@ -94,7 +94,17 @@ export function MicroQuizModal({
               </h3>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                 {topic ? `Focus topic: ${topic}` : 'Targeted core concepts'}
-                {quiz ? ` · ${quiz.engine === 'curated-bank' ? 'Curated Bank' : `AI (${quiz.model})`}` : ''}
+                {quiz
+                  ? ` · ${
+                      quiz.engine === 'curated-bank'
+                        ? 'Curated Bank'
+                        : quiz.engine === 'course-materials'
+                          ? 'From Course Notes'
+                          : quiz.engine === 'unavailable'
+                            ? 'Unavailable'
+                            : `AI (${quiz.model})`
+                    }`
+                  : ''}
               </p>
             </div>
           </div>
@@ -122,6 +132,22 @@ export function MicroQuizModal({
                 className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
               >
                 Retry
+              </button>
+            </div>
+          ) : quiz && quiz.available === false ? (
+            <div className="py-8 text-center space-y-3">
+              <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                Question set unavailable for {quiz.subject}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 max-w-sm mx-auto leading-relaxed">
+                {quiz.reason || 'No curated or AI-generated questions are available for this subject yet.'}
+              </p>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold"
+              >
+                Close
               </button>
             </div>
           ) : result && quiz ? (

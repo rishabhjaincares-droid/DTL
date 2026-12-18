@@ -1,6 +1,6 @@
 # Local academic workspace backend
 
-The backend uses Node's HTTP and SQLite modules, with Better Auth for password authentication and sessions. It serves the React app through Vite's `/api` proxy and persists deadlines, attendance, and assessment scores.
+The backend uses Node's HTTP API, Better Auth for password authentication and sessions, and the configured SQLite or PostgreSQL adapter. It serves the React app through Vite's `/api` proxy and persists workspace, academic, course, study-material, question-paper, planner, and quiz data.
 
 ## Start
 
@@ -82,6 +82,6 @@ The 24 tests run against isolated in-memory or temporary databases, not the appl
 
 ## Next backend slices
 
-Email verification/reset delivery, roster management, institution-specific grading, server PDF storage and release checks, notifications, and AI planning remain to be implemented. Browser-only records from the earlier prototype are kept intact; no automatic import has been performed. Paper files and reviews still use this browser's storage and are not yet isolated or authorized by the server.
+Email verification/reset delivery, roster management, institution-specific grading, notifications, and durable deployment storage remain to be implemented or configured. Browser-only records from the earlier prototype are kept intact; no automatic import has been performed. New material and paper files, release state, and question reviews are stored through the server API; legacy browser-only records are not migrated automatically.
 
 Runtime references: [Node SQLite API](https://nodejs.org/api/sqlite.html) and [native TypeScript loading](https://nodejs.org/api/typescript.html).

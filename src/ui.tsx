@@ -41,7 +41,8 @@ import {
   FileCheck,
   Sun,
   Moon,
-  KeyRound
+  KeyRound,
+  MessageSquare
 } from 'lucide-react';
 
 export { SpotlightCard, CountUp, BlurText, ShinyText, ClickSpark, Magnet, GradientText, DecryptedText };
@@ -148,6 +149,8 @@ export function Icon({ name, source, className = '' }: { name: string; source?: 
       return <BookOpen {...iconProps} />;
     case 'KeyRound':
       return <KeyRound {...iconProps} />;
+    case 'MessageSquare':
+      return <MessageSquare {...iconProps} />;
     case 'CircleCheck':
       return <CheckCircle2 {...iconProps} />;
     case 'Clock':
@@ -443,7 +446,7 @@ export function Select({
     <div className={`relative ${className.includes('w-full') ? 'block w-full' : 'inline-block'}`}>
       <select
         aria-label={label}
-        value={value}
+        value={options.includes(value) ? value : (options[0] ?? '')}
         onChange={e => onChange(e.target.value)}
         className={`appearance-none bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 rounded-xl px-3.5 py-2 pr-9 text-xs font-medium text-slate-700 dark:text-slate-200 shadow-2xs hover:border-slate-300 dark:hover:border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all cursor-pointer ${className}`}
       >

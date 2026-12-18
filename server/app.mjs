@@ -125,13 +125,14 @@ export function createApp({
   allowDemo = false,
   origins = ['http://127.0.0.1:5173', 'http://localhost:5173', 'http://127.0.0.1:4173', 'http://localhost:4173'],
   plannerOptions,
+  authOptions,
   staticDir
 } = {}) {
   let store;
   let auth;
   const ready = (async () => {
     store = await openDatabase(filename ?? ':memory:', { databaseUrl, plannerOptions });
-    auth = await createAuthentication(store, origins);
+    auth = await createAuthentication(store, origins, authOptions);
   })();
   const rate = new Map();
 
@@ -172,8 +173,9 @@ export function createApp({
       if (url.pathname.startsWith('/api/auth/')) {
         const route = url.pathname.slice('/api/auth/'.length);
         requireThat(
-          (request.method === 'POST' && ['sign-up/email', 'sign-in/email', 'sign-out'].includes(route)) ||
-            (request.method === 'GET' && ['get-session', 'ok'].includes(route)),
+          (request.method === 'POST' &&
+            ['sign-up/email', 'sign-in/email', 'sign-out', 'request-password-reset', 'reset-password'].includes(route)) ||
+          (request.method === 'GET' && ['get-session', 'ok'].includes(route)),
           'Auth route not found.',
           404
         );
@@ -233,10 +235,10 @@ export function createApp({
         ? await store.sql.get('SELECT * FROM users WHERE id=?', session.user.workspaceId)
         : allowDemo && demoToken
           ? await store.sql.get(
-              'SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?',
-              hash(demoToken),
-              Date.now()
-            )
+            'SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires>?',
+            hash(demoToken),
+            Date.now()
+          )
           : null;
       requireThat(user, 'Sign in to access your workspace.', 401);
 
@@ -245,12 +247,49 @@ export function createApp({
         const body = await bodyOf(request);
         return send(response, 200, await store.updateRollNo(user, studentId, body?.rollNo));
       }
+      if (request.method === 'PATCH' && url.pathname.startsWith('/api/students/') && url.pathname.endsWith('/class')) {
+        const studentId = decodeURIComponent(url.pathname.slice('/api/students/'.length, -'/class'.length));
+        const body = await bodyOf(request);
+        const updated = await store.updateStudentClass(user, studentId, body?.className);
+        await store.chat.ensureClassChannel(updated.className);
+        return send(response, 200, updated);
+      }
 
+      if (request.method === 'GET' && url.pathname === '/api/institutes') {
+        return send(response, 200, await store.institutes.listInstitutes());
+      }
       if (request.method === 'GET' && url.pathname === '/api/workspace') {
         return send(response, 200, await store.snapshot(user));
       }
       if (request.method === 'PATCH' && url.pathname === '/api/workspace') {
-        return send(response, 200, await store.update(user, await bodyOf(request)));
+        const body = await bodyOf(request);
+        const result = await store.update(user, body);
+        if (user.role === 'Teacher') {
+          if ('assignments' in (body?.changes ?? {})) {
+            const latest = result.assignments[result.assignments.length - 1];
+            if (latest && !latest.closed) {
+              await store.notifications.pushToClass(user.id, latest.className || 'CS 2A', {
+                kind: 'assignment',
+                title: `Assignment updated: ${latest.title}`,
+                detail: `${latest.subject} · Due ${latest.date}`,
+                dest: 'Deadlines'
+              });
+            }
+          }
+          if ('assessments' in (body?.changes ?? {})) {
+            const published = result.assessments.filter(a => a.published);
+            if (published.length > 0) {
+              const sample = published[published.length - 1];
+              await store.notifications.pushToClass(user.id, sample.className || 'CS 2A', {
+                kind: 'marks',
+                title: `Marks updated: ${sample.subject} (${sample.kind})`,
+                detail: 'Check your published marks and SGPA projection.',
+                dest: 'Marks'
+              });
+            }
+          }
+        }
+        return send(response, 200, result);
       }
       if (request.method === 'GET' && url.pathname === '/api/planner') {
         return send(response, 200, await store.planner.get(user));
@@ -266,8 +305,22 @@ export function createApp({
         return send(response, 200, await store.planner.updateBlock(user, blockId, await bodyOf(request)));
       }
 
+      if (request.method === 'POST' && url.pathname === '/api/institutes') {
+        return send(response, 201, await store.institutes.createInstitute(user, await bodyOf(request)));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/institutes/join') {
+        return send(response, 200, await store.institutes.joinInstitute(user, await bodyOf(request)));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/institutes/regenerate-teacher-code') {
+        return send(response, 200, await store.institutes.regenerateTeacherCode(user));
+      }
+
       if (request.method === 'GET' && url.pathname === '/api/courses') {
         return send(response, 200, await store.courses.getCourses(user));
+      }
+      if (request.method === 'GET' && url.pathname.startsWith('/api/courses/') && url.pathname.endsWith('/students')) {
+        const courseId = decodeURIComponent(url.pathname.slice('/api/courses/'.length, -'/students'.length));
+        return send(response, 200, await store.courses.getCourseStudents(user, courseId));
       }
       if (request.method === 'POST' && url.pathname === '/api/courses/join') {
         const body = await bodyOf(request);
@@ -279,6 +332,9 @@ export function createApp({
       if (request.method === 'POST' && url.pathname === '/api/courses/respond') {
         return send(response, 200, await store.courses.respondRequest(user, await bodyOf(request)));
       }
+      if (request.method === 'POST' && url.pathname === '/api/courses/respond-all') {
+        return send(response, 200, await store.courses.respondAllPending(user));
+      }
       if (request.method === 'POST' && url.pathname === '/api/courses/regenerate-code') {
         const body = await bodyOf(request);
         return send(response, 200, await store.courses.regenerateCode(user, body?.courseId));
@@ -288,7 +344,9 @@ export function createApp({
         return send(response, 200, await store.courses.toggleOpen(user, body?.courseId, body?.isOpen));
       }
       if (request.method === 'POST' && url.pathname === '/api/courses/create') {
-        return send(response, 201, await store.courses.createCourse(user, await bodyOf(request)));
+        const created = await store.courses.createCourse(user, await bodyOf(request));
+        await store.chat.ensureClassChannel(created.className);
+        return send(response, 201, created);
       }
 
       if (request.method === 'GET' && url.pathname === '/api/materials') {
@@ -303,7 +361,14 @@ export function createApp({
         rate.set(matKey, bucket2);
         requireThat(bucket2.count <= 20, 'Too many uploads. Try again in a minute.', 429);
         const body = await bodyOf(request, 12 * 1024 * 1024);
-        return send(response, 201, await store.materials.uploadMaterial(user, body));
+        const uploaded = await store.materials.uploadMaterial(user, body);
+        await store.notifications.pushToClass(user.id, uploaded.className, {
+          kind: 'material',
+          title: `New material: ${uploaded.title}`,
+          detail: `${uploaded.subject} · ${uploaded.className}`,
+          dest: 'Study Materials'
+        });
+        return send(response, 201, uploaded);
       }
       if (request.method === 'DELETE' && url.pathname.startsWith('/api/materials/')) {
         const materialId = decodeURIComponent(url.pathname.slice('/api/materials/'.length));
@@ -364,7 +429,16 @@ export function createApp({
       }
       if (request.method === 'PATCH' && url.pathname.startsWith('/api/papers/')) {
         const paperId = decodeURIComponent(url.pathname.slice('/api/papers/'.length));
-        return send(response, 200, await store.papers.updatePaper(user, paperId, await bodyOf(request)));
+        const updated = await store.papers.updatePaper(user, paperId, await bodyOf(request));
+        if (updated.released && updated.completed) {
+          await store.notifications.pushToClass(user.id, updated.className, {
+            kind: 'paper',
+            title: `Paper released: ${updated.subject} · ${updated.title}`,
+            detail: 'Unlocked for review and adaptive drills.',
+            dest: 'Question Papers'
+          });
+        }
+        return send(response, 200, updated);
       }
       if (request.method === 'DELETE' && url.pathname.startsWith('/api/papers/')) {
         const paperId = decodeURIComponent(url.pathname.slice('/api/papers/'.length));
@@ -379,6 +453,106 @@ export function createApp({
       }
       if (request.method === 'POST' && url.pathname === '/api/quiz/attempt') {
         return send(response, 201, await store.quiz.submitAttempt(user, await bodyOf(request)));
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/academics/config') {
+        return send(response, 200, await store.academics.getConfig());
+      }
+      if (request.method === 'PUT' && url.pathname === '/api/academics/config') {
+        return send(response, 200, await store.academics.updateConfig(user, await bodyOf(request)));
+      }
+      if (request.method === 'GET' && url.pathname === '/api/analytics/misconceptions') {
+        return send(response, 200, await store.academics.misconceptions(user));
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/submissions') {
+        return send(response, 200, await store.submissions.listSubmissions(user));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/submissions') {
+        const body = await bodyOf(request, 12 * 1024 * 1024);
+        return send(response, 201, await store.submissions.submitWork(user, body, store.notifications.pushNotification));
+      }
+      if (request.method === 'GET' && url.pathname.startsWith('/api/submissions/') && url.pathname.endsWith('/download')) {
+        const rest = url.pathname.slice('/api/submissions/'.length, -'/download'.length);
+        const [assignmentId, studentId] = rest.split('/').map(decodeURIComponent);
+        const file = await store.submissions.downloadAttachment(user, assignmentId, studentId);
+        response.writeHead(200, {
+          'Content-Type': file.mimeType,
+          'Content-Disposition': `attachment; filename="${file.fileName.replace(/[^\x20-\x7E]/g, '_').replace(/["\\]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(file.fileName)}`,
+          'Content-Length': file.content.length,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin'
+        });
+        response.end(file.content);
+        return;
+      }
+      if (request.method === 'PATCH' && url.pathname.startsWith('/api/submissions/') && url.pathname.endsWith('/grade')) {
+        const rest = url.pathname.slice('/api/submissions/'.length, -'/grade'.length);
+        const [assignmentId, studentId] = rest.split('/').map(decodeURIComponent);
+        const body = await bodyOf(request);
+        return send(response, 200, await store.submissions.gradeSubmission(user, assignmentId, studentId, body, store.notifications.pushNotification));
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/notifications') {
+        return send(response, 200, await store.notifications.listNotifications(user));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/notifications/read') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.notifications.markRead(user, body?.id));
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/interventions') {
+        return send(response, 200, await store.notifications.listInterventions(user));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/interventions') {
+        return send(response, 201, await store.notifications.createIntervention(user, await bodyOf(request)));
+      }
+      if (request.method === 'PATCH' && url.pathname.startsWith('/api/interventions/')) {
+        const id = decodeURIComponent(url.pathname.slice('/api/interventions/'.length));
+        return send(response, 200, await store.notifications.updateIntervention(user, id, await bodyOf(request)));
+      }
+
+      if (request.method === 'GET' && url.pathname === '/api/chat/channels') {
+        return send(response, 200, await store.chat.listChannels(user));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/channels') {
+        return send(response, 201, await store.chat.createChannel(user, await bodyOf(request)));
+      }
+      if (request.method === 'DELETE' && url.pathname.startsWith('/api/chat/channels/')) {
+        const id = decodeURIComponent(url.pathname.slice('/api/chat/channels/'.length));
+        return send(response, 200, await store.chat.deleteChannel(user, id));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/join') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.chat.joinByCode(user, body?.code));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/leave') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.chat.leaveChannel(user, body?.channelId));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/regenerate-code') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.chat.regenerateInviteCode(user, body?.channelId));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/pin') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.chat.pinMessage(user, body?.channelId, body?.messageId));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/reactions') {
+        const body = await bodyOf(request);
+        return send(response, 200, await store.chat.toggleReaction(user, body?.messageId, body?.emoji));
+      }
+      if (request.method === 'GET' && url.pathname === '/api/chat/messages') {
+        const channelId = url.searchParams.get('channelId') ?? '';
+        return send(response, 200, await store.chat.listMessages(user, channelId));
+      }
+      if (request.method === 'POST' && url.pathname === '/api/chat/messages') {
+        return send(response, 201, await store.chat.postMessage(user, await bodyOf(request)));
+      }
+      if (request.method === 'DELETE' && url.pathname.startsWith('/api/chat/messages/')) {
+        const id = decodeURIComponent(url.pathname.slice('/api/chat/messages/'.length));
+        return send(response, 200, await store.chat.deleteMessage(user, id));
       }
 
       if (allowDemo && demoToken && request.method === 'DELETE' && url.pathname === '/api/demo/session') {

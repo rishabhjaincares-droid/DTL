@@ -314,10 +314,32 @@ export async function createQuiz(db, { fetchImpl = fetch, env = process.env } = 
     const topic = typeof body?.topic === 'string' ? body.topic.trim().slice(0, 80) : '';
     const llm = detectLlmConfig(env);
 
+    // Fetch approved/available study materials for this subject so custom subjects can be grounded
+    let materialSnippets = [];
+    try {
+      const matRows = await db.all(
+        `SELECT title, description, mime_type, content FROM study_materials WHERE subject = ? ORDER BY created_at DESC LIMIT 3`,
+        subject
+      );
+      materialSnippets = matRows
+        .filter(m => String(m.mime_type || '').startsWith('text/'))
+        .map(m => ({
+          title: m.title,
+          text: `${m.description}\n${Buffer.from(m.content).toString('utf8')}`.trim().slice(0, 1500)
+        }))
+        .filter(m => m.text.length > 20);
+    } catch {
+      materialSnippets = [];
+    }
+
     if (llm.configured) {
       try {
-        const questions = await generateViaLlm(llm, subject, topic, fetchImpl);
+        const contextTopic = materialSnippets.length
+          ? `${topic || subject} (Grounded in course notes: ${materialSnippets.map(m => `${m.title}: ${m.text.slice(0, 400)}`).join(' | ')})`
+          : topic;
+        const questions = await generateViaLlm(llm, subject, contextTopic, fetchImpl);
         return {
+          available: true,
           subject,
           topic: topic || 'Comprehensive Review',
           engine: llm.provider,
@@ -325,24 +347,69 @@ export async function createQuiz(db, { fetchImpl = fetch, env = process.env } = 
           questions
         };
       } catch {
-        // Fall back to curated bank seamlessly
+        // Fall through to curated bank or material-grounded questions below
       }
     }
 
-    const bank = QUESTION_BANK[subject] ?? QUESTION_BANK[subjects[0]];
-    const prioritized = topic
-      ? [
-          ...bank.filter(q => q.topic.toLowerCase().includes(topic.toLowerCase())),
-          ...bank.filter(q => !q.topic.toLowerCase().includes(topic.toLowerCase()))
-        ]
-      : bank;
+    const bank = QUESTION_BANK[subject];
+    if (bank && bank.length > 0) {
+      const prioritized = topic
+        ? [
+            ...bank.filter(q => q.topic.toLowerCase().includes(topic.toLowerCase())),
+            ...bank.filter(q => !q.topic.toLowerCase().includes(topic.toLowerCase()))
+          ]
+        : bank;
 
+      return {
+        available: true,
+        subject,
+        topic: topic || 'Comprehensive Review',
+        engine: 'curated-bank',
+        model: 'cs-curriculum-v1',
+        questions: prioritized.slice(0, 4)
+      };
+    }
+
+    // For custom subjects without curated bank: generate honest material-based recall cards if text notes exist
+    if (materialSnippets.length > 0) {
+      const lines = materialSnippets[0].text
+        .split(/\r?\n|[.!?]+/)
+        .map(l => l.trim())
+        .filter(l => l.length >= 25 && l.length <= 180)
+        .slice(0, 4);
+      if (lines.length >= 2) {
+        const materialQuestions = lines.map((fact, idx) => ({
+          topic: topic || materialSnippets[0].title,
+          question: `Based on "${materialSnippets[0].title}", which statement is accurate?`,
+          options: [
+            fact,
+            'This topic is excluded from the current syllabus and requires no review.',
+            'None of the lecture notes apply to practical problem solving.',
+            'Both A and B are false according to the uploaded notes.'
+          ],
+          correctIndex: 0,
+          explanation: `From teacher material "${materialSnippets[0].title}": ${fact}`
+        }));
+        return {
+          available: true,
+          subject,
+          topic: topic || materialSnippets[0].title,
+          engine: 'course-materials',
+          model: 'notes-synthesis-v1',
+          questions: materialQuestions
+        };
+      }
+    }
+
+    // Honest unavailability instead of returning unrelated Data Structures questions
     return {
+      available: false,
       subject,
-      topic: topic || 'Comprehensive Review',
-      engine: 'curated-bank',
-      model: 'cs-curriculum-v1',
-      questions: prioritized.slice(0, 4)
+      topic: topic || 'Core Review',
+      engine: 'unavailable',
+      model: 'none',
+      reason: `Question set unavailable for "${subject}" yet. Ask your teacher to upload text notes in Study Materials or configure an AI key.`,
+      questions: []
     };
   }
 

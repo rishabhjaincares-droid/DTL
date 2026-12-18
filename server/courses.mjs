@@ -23,6 +23,7 @@ export async function createCourses(db) {
       class_name TEXT NOT NULL,
       join_code TEXT UNIQUE NOT NULL,
       is_open INTEGER NOT NULL DEFAULT 1,
+      institute_id TEXT NOT NULL DEFAULT 'inst-default',
       created_at BIGINT NOT NULL
     );
     CREATE TABLE IF NOT EXISTS course_enrollments(
@@ -42,6 +43,12 @@ export async function createCourses(db) {
     CREATE INDEX IF NOT EXISTS idx_course_enrollments_status ON course_enrollments(status);
   `);
 
+  try {
+    await db.exec("ALTER TABLE courses ADD COLUMN institute_id TEXT NOT NULL DEFAULT 'inst-default'");
+  } catch {
+    // Column already exists
+  }
+
   if (!(await db.get("SELECT value FROM meta WHERE key='courses_seeded'"))) {
     await db.transaction(async () => {
       const defaultCourses = [
@@ -55,13 +62,12 @@ export async function createCourses(db) {
       const now = Date.now();
       for (const c of defaultCourses) {
         await db.run(
-          'INSERT INTO courses VALUES(?,?,?,?,?,?,?) ON CONFLICT (id) DO NOTHING',
+          "INSERT INTO courses(id, teacher_id, subject, class_name, join_code, is_open, institute_id, created_at) VALUES(?,?,?,?,?,1,'inst-default',?) ON CONFLICT (id) DO NOTHING",
           c.id,
           c.teacherId,
           c.subject,
           c.className,
           c.code,
-          1,
           now
         );
       }
@@ -85,15 +91,17 @@ export async function createCourses(db) {
   }
 
   async function getCourses(user) {
+    const instId = user.institute_id || 'inst-default';
     if (user.role === 'Teacher') {
       const courses = await db.all(
         `SELECT c.*,
           (SELECT COUNT(*) FROM course_enrollments e WHERE e.course_id=c.id AND e.status='approved') AS enrolled_count,
           (SELECT COUNT(*) FROM course_enrollments e WHERE e.course_id=c.id AND e.status='pending') AS pending_count
         FROM courses c
-        WHERE c.teacher_id = ?
+        WHERE c.teacher_id = ? AND COALESCE(c.institute_id, 'inst-default') = ?
         ORDER BY c.subject`,
-        user.id
+        user.id,
+        instId
       );
 
       return courses.map(c => ({
@@ -114,9 +122,10 @@ export async function createCourses(db) {
       FROM course_enrollments e
       JOIN courses c ON c.id = e.course_id
       JOIN users u ON u.id = c.teacher_id
-      WHERE e.student_id = ?
+      WHERE e.student_id = ? AND COALESCE(c.institute_id, 'inst-default') = ?
       ORDER BY e.requested_at DESC`,
-      user.id
+      user.id,
+      instId
     );
 
     return enrollments.map(e => ({
@@ -137,6 +146,11 @@ export async function createCourses(db) {
 
     const course = await db.get('SELECT * FROM courses WHERE join_code = ?', code);
     requireThat(course, 'No class found with that join code. Please check with your teacher.', 404);
+    requireThat(
+      (course.institute_id || 'inst-default') === (user.institute_id || 'inst-default'),
+      'That join code belongs to a different institute.',
+      403
+    );
     requireThat(course.is_open, 'This class is currently closed to new enrollments.', 400);
 
     const existing = await db.get(
@@ -239,6 +253,35 @@ export async function createCourses(db) {
     return { ok: true, courseId, studentId, status: newStatus, respondedAt: now };
   }
 
+  async function respondAllPending(user) {
+    requireThat(user.role === 'Teacher', 'Only teachers can approve enrollments.', 403);
+    const pending = await getPendingRequests(user);
+    if (pending.length === 0) return { ok: true, approvedCount: 0 };
+
+    const now = Date.now();
+    await db.transaction(async () => {
+      for (const req of pending) {
+        const res = await db.run(
+          `UPDATE course_enrollments
+           SET status = 'approved', responded_at = ?
+           WHERE course_id = ? AND student_id = ? AND status = 'pending'`,
+          now,
+          req.courseId,
+          req.studentId
+        );
+        if (res.changes > 0) {
+          const student = await db.get('SELECT class_id FROM users WHERE id = ?', req.studentId);
+          if (student && student.class_id.startsWith('unassigned-')) {
+            await db.run('UPDATE users SET class_id = ? WHERE id = ?', req.className, req.studentId);
+          }
+        }
+      }
+      await db.run("UPDATE meta SET value = value + 1 WHERE key = 'revision'");
+    });
+
+    return { ok: true, approvedCount: pending.length };
+  }
+
   async function regenerateCode(user, courseId) {
     requireThat(user.role === 'Teacher', 'Only teachers can regenerate join codes.', 403);
     const course = await db.get('SELECT * FROM courses WHERE id = ? AND teacher_id = ?', courseId, user.id);
@@ -295,8 +338,29 @@ export async function createCourses(db) {
       }
       requireThat(joinCode, 'Could not generate a unique join code. Try again.');
 
+      const instId = user.institute_id || 'inst-default';
       await db.run('INSERT INTO teaching_subjects VALUES (?, ?) ON CONFLICT (teacher_id, subject) DO NOTHING', user.id, cleanSubj);
-      await db.run('INSERT INTO courses VALUES (?, ?, ?, ?, ?, 1, ?)', courseId, user.id, cleanSubj, cleanClass, joinCode, now);
+      await db.run(
+        'INSERT INTO courses(id, teacher_id, subject, class_name, join_code, is_open, institute_id, created_at) VALUES (?, ?, ?, ?, ?, 1, ?, ?)',
+        courseId,
+        user.id,
+        cleanSubj,
+        cleanClass,
+        joinCode,
+        instId,
+        now
+      );
+      // Ensure assessment slots exist for this custom class & subject so marks entry works immediately
+      for (const [kindIdx, kind] of ['Test 1', 'Test 2', 'Course'].entries()) {
+        const assessId = `marks-${cleanSubj.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8)}-${cleanClass.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 6)}-${kindIdx}`;
+        await db.run(
+          'INSERT INTO assessments(id, class_id, subject, kind, published, max_score) VALUES(?,?,?,?,0,50) ON CONFLICT (class_id, subject, kind) DO NOTHING',
+          assessId,
+          cleanClass.replace(/\s+/g, ''),
+          cleanSubj,
+          kind
+        );
+      }
       await db.run("UPDATE meta SET value = value + 1 WHERE key = 'revision'");
 
       return {
@@ -312,13 +376,37 @@ export async function createCourses(db) {
     });
   }
 
+  async function getCourseStudents(user, courseId) {
+    requireThat(user.role === 'Teacher', 'Only teachers can view course rosters.', 403);
+    const course = await db.get('SELECT * FROM courses WHERE id = ? AND teacher_id = ?', courseId, user.id);
+    requireThat(course, 'Course not found or unauthorized.', 404);
+
+    const rows = await db.all(
+      `SELECT u.id, u.name, u.roll_no, u.class_id, e.responded_at
+       FROM course_enrollments e
+       JOIN users u ON u.id = e.student_id
+       WHERE e.course_id = ? AND e.status = 'approved'
+       ORDER BY u.name, u.id`,
+      courseId
+    );
+    return rows.map(r => ({
+      id: r.id,
+      name: r.name,
+      rollNo: r.roll_no || r.id,
+      className: r.class_id && !String(r.class_id).startsWith('unassigned-') ? r.class_id : 'Unassigned',
+      enrolledAt: r.responded_at
+    }));
+  }
+
   return {
     getCourses,
     requestJoin,
     getPendingRequests,
     respondRequest,
+    respondAllPending,
     regenerateCode,
     toggleOpen,
-    createCourse
+    createCourse,
+    getCourseStudents
   };
 }

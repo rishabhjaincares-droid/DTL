@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { type Paper, questions, subjects } from './data';
+import { type SubjectRecord } from './academic-data';
 import {
   arrayBufferToBase64,
   downloadPaperFile,
@@ -8,7 +9,8 @@ import {
   savePaperReview,
   updatePaperRelease,
   uploadPaper,
-  type QuizMastery
+  type QuizMastery,
+  type TeacherCourse
 } from './backend';
 import { Badge, Heading, Panel, Select, Magnet } from './ui';
 import { MicroQuizModal } from './MicroQuizModal';
@@ -34,90 +36,35 @@ async function openPaper(paper: Paper, download: boolean, notify: Notify) {
   await downloadPaperFile(paper.id, paper.file || `${paper.subject}.pdf`, download);
 }
 
-const reviewContent = [
-  {
-    subtitle: 'Unit Test 2 · 12 Feb 2026 · 38 / 50',
-    performance: 76,
-    weak: '2 areas',
-    minutes: 30,
-    topics: [
-      { name: 'Graph algorithms', percent: 40, change: '↓ 25 pts', note: '40% mastery · Compare BFS and DFS traversals.' },
-      { name: 'Binary trees', percent: 60, change: '↓ 15 pts', note: '60% mastery · Construct and traverse a binary tree.' }
-    ],
-    plan: 'Review BFS vs. DFS (15 min), then solve two tree traversal questions (15 min).'
-  },
-  {
-    subtitle: 'Unit Test 2 · 10 Feb 2026 · 44 / 50',
-    performance: 88,
-    weak: '1 area',
-    minutes: 20,
-    topics: [
-      { name: 'SQL subqueries', percent: 70, change: '↓ 10 pts', note: '70% mastery · Focus on joins, subqueries and query optimization.' }
-    ],
-    plan: 'Review subquery patterns (10 min), then practice two query-optimization questions (10 min).'
-  },
-  {
-    subtitle: 'Semester score · 123 / 150 · Question-level data pending',
-    performance: 82,
-    weak: 'Practice topic',
-    minutes: 20,
-    topics: [
-      { name: 'Linear algebra proofs', percent: undefined, change: 'Practice', note: 'Suggested practice · Add question scores to identify weak topics.' }
-    ],
-    plan: 'Review vector space axioms (10 min), then solve two proof-based questions (10 min).'
-  },
-  {
-    subtitle: 'Semester score · 126 / 150 · Recent paper locked',
-    performance: 84,
-    weak: 'Practice topic',
-    minutes: 20,
-    topics: [
-      { name: 'Process scheduling', percent: undefined, change: 'Practice', note: 'Suggested practice · Weakness analysis unlocks with question scores.' }
-    ],
-    plan: 'Review scheduling algorithms (10 min), then practice two short-answer questions (10 min).'
-  },
-  {
-    subtitle: 'Semester score · 123 / 150 · Question-level data pending',
-    performance: 82,
-    weak: 'Practice topic',
-    minutes: 20,
-    topics: [
-      { name: 'Routing & subnetting', percent: undefined, change: 'Practice', note: 'Suggested practice · Add question scores for a personalized review.' }
-    ],
-    plan: 'Review routing concepts (10 min), then practice two subnetting questions (10 min).'
-  }
-];
-
 export function PaperLibrary({
   papers,
   review,
-  notify
+  notify,
+  availableSubjects,
+  studentSubjects = []
 }: {
   papers: Paper[];
   review: (id: string) => void;
   notify: Notify;
+  availableSubjects?: string[];
+  studentSubjects?: SubjectRecord[];
 }) {
+  const allSubjects = Array.from(
+    new Set([...(availableSubjects?.length ? availableSubjects : subjects), ...papers.map(p => p.subject)])
+  ).filter(Boolean);
   const [tab, setTab] = useState('All papers');
   const [subject, setSubject] = useState('All subjects');
   const [year, setYear] = useState('All years');
   const [history, setHistory] = useState(false);
-  const [openReview, setOpenReview] = useState<string | null>(subjects[0]);
+  const [openReview, setOpenReview] = useState<string | null>(allSubjects[0] ?? null);
   const [quizTarget, setQuizTarget] = useState<{ subject: string; topic: string } | null>(null);
   const [mastery, setMastery] = useState<QuizMastery | null>(null);
-  const [scoreTotal, setScoreTotal] = useState<number>(() => questions.reduce((sum, q) => sum + q.score, 0));
 
   useEffect(() => {
     let active = true;
     void fetchQuizMastery()
       .then(data => {
         if (active) setMastery(data);
-      })
-      .catch(() => {});
-    void fetchPaperReview('ds2')
-      .then(res => {
-        if (active && res.scores) {
-          setScoreTotal(res.scores.reduce((sum, n) => sum + n, 0));
-        }
       })
       .catch(() => {});
     return () => {
@@ -156,28 +103,33 @@ export function PaperLibrary({
       />
 
       {history && (
-        <Panel title="My practice history" subtitle="Personal question scores saved on this device.">
-          <div className="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-[#0c111d] border border-slate-100 dark:border-white/10">
-            <div className="flex items-center gap-3">
-              <span className="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0">
-                DS
-              </span>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-900 dark:text-white">Data Structures · Unit Test 2</strong>
-                <small className="block text-[11px] text-slate-500 dark:text-slate-400">Current personal review scores</small>
-              </div>
+        <Panel title="My practice history" subtitle="Recent adaptive drills and released papers.">
+          {mastery && mastery.recentAttempts.length > 0 ? (
+            <div className="space-y-2">
+              {mastery.recentAttempts.slice(0, 4).map((a, idx) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-[#0c111d] border border-slate-100 dark:border-white/10"
+                >
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-900 dark:text-white">
+                      {a.subject} · {a.topic}
+                    </strong>
+                    <small className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      {new Date(a.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}
+                    </small>
+                  </div>
+                  <Badge tone={a.percent >= 75 ? 'green' : 'amber'}>
+                    {a.score} / {a.total} ({a.percent}%)
+                  </Badge>
+                </div>
+              ))}
             </div>
-            <div className="flex items-center gap-4">
-              <strong className="text-xs font-bold text-slate-900 dark:text-white font-mono">{scoreTotal} / 50</strong>
-              <button
-                className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1 transition-colors"
-                onClick={() => review('ds2')}
-              >
-                <span>Continue review</span>
-                <ArrowRight size={13} />
-              </button>
-            </div>
-          </div>
+          ) : (
+            <p className="text-xs text-slate-400 dark:text-slate-500 py-3 text-center">
+              No practice drills recorded yet. Launch an adaptive drill in Subject review to start tracking.
+            </p>
+          )}
         </Panel>
       )}
 
@@ -200,7 +152,7 @@ export function PaperLibrary({
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <Select label="Paper subject" value={subject} onChange={setSubject} options={['All subjects', ...subjects]} />
+          <Select label="Paper subject" value={subject} onChange={setSubject} options={['All subjects', ...allSubjects]} />
           <Select
             label="Paper year"
             value={year}
@@ -322,14 +274,47 @@ export function PaperLibrary({
         <div className="lg:col-span-5">
           <Panel
             title="Subject review"
-            subtitle={subject === 'All subjects' ? 'Click a subject to expand its analysis' : subjects.find(s => s === subject) ? reviewContent[subjects.indexOf(subject)].subtitle : ''}
+            subtitle={subject === 'All subjects' ? 'Live performance & adaptive practice per subject' : `${subject} · Performance & drill summary`}
           >
             <div className="space-y-1">
-              {subjects
+              {allSubjects
                 .filter(s => subject === 'All subjects' || s === subject)
                 .map(s => {
-                  const i = subjects.indexOf(s);
-                  const content = reviewContent[i];
+                  const rec = studentSubjects.find(row => row.subject === s);
+                  const subjMastery = mastery?.bySubject[s];
+                  const subjPapers = papers.filter(p => p.subject === s && p.released && p.completed);
+                  const perf =
+                    rec?.percent !== null && rec?.percent !== undefined
+                      ? Math.round(rec.percent)
+                      : subjMastery?.masteryPercent ?? null;
+                  const weakTopics = subjMastery?.weakTopics ?? [];
+                  const content = {
+                    performance: perf ?? 0,
+                    hasPerformance: perf !== null,
+                    weak: weakTopics.length ? weakTopics.join(', ') : rec && rec.maximum > 0 ? 'On track' : 'No drills yet',
+                    minutes: weakTopics.length ? weakTopics.length * 15 : 20,
+                    topics: weakTopics.length
+                      ? weakTopics.map(t => ({
+                          name: t,
+                          percent: subjMastery?.masteryPercent,
+                          change: 'Needs review',
+                          note: `From your adaptive drill attempts (${subjMastery?.attempts ?? 0} attempts).`
+                        }))
+                      : [
+                          {
+                            name: `${s} core concepts`,
+                            percent: subjMastery?.masteryPercent,
+                            change: subjMastery ? `${subjMastery.masteryPercent}% mastery` : 'Practice',
+                            note:
+                              rec && rec.maximum > 0
+                                ? `Published marks: ${rec.total} / ${rec.maximum} (${Math.round(rec.percent ?? 0)}%)`
+                                : `${subjPapers.length} released paper(s) available for practice.`
+                          }
+                        ],
+                    plan: weakTopics.length
+                      ? `Focus on ${weakTopics.join(' and ')} with a targeted adaptive drill.`
+                      : `Run an adaptive drill in ${s} or review released question papers to build mastery.`
+                  };
                   const isOpen = subject !== 'All subjects' ? true : openReview === s;
                   const initials = s.split(' ').slice(0, 2).map((w: string) => w[0]).join('').toUpperCase();
                   return (
@@ -352,7 +337,9 @@ export function PaperLibrary({
                           </span>
                           <div className="min-w-0">
                             <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">{s}</strong>
-                            <span className="block text-[10px] text-slate-500 dark:text-slate-400">Performance: {content.performance}%</span>
+                            <span className="block text-[10px] text-slate-500 dark:text-slate-400">
+                              {content.hasPerformance ? `Performance: ${content.performance}%` : 'No scores recorded yet'}
+                            </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -377,7 +364,7 @@ export function PaperLibrary({
                           {/* Stats row */}
                           <div className="space-y-1.5">
                             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
-                              <span>{i < 2 ? 'Weak topics' : 'Suggested focus'}</span>
+                              <span>{weakTopics.length ? 'Weak topics' : 'Focus'}</span>
                               <strong className="text-slate-900 dark:text-white font-semibold">{content.weak}</strong>
                             </div>
                             <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
@@ -392,7 +379,7 @@ export function PaperLibrary({
                               <div key={topic.name} className="space-y-1">
                                 <div className="flex items-center justify-between text-xs">
                                   <strong className="font-semibold text-slate-900 dark:text-white">{topic.name}</strong>
-                                  <span className={`text-[11px] font-semibold ${i < 2 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
+                                  <span className={`text-[11px] font-semibold ${weakTopics.length ? 'text-rose-600 dark:text-rose-400' : 'text-slate-400 dark:text-slate-500'}`}>
                                     {topic.change}
                                   </span>
                                 </div>
@@ -698,21 +685,51 @@ export function PaperUpload({
   papers,
   setPapers,
   notify,
-  classes = ['CS 2A']
+  classes = ['CS 2A'],
+  courses = []
 }: {
   papers: Paper[];
   setPapers: (p: Paper[]) => void;
   notify: Notify;
   classes?: string[];
+  courses?: TeacherCourse[];
 }) {
-  const availableClasses = Array.from(
-    new Set([...classes, ...papers.map(p => p.className || 'CS 2A')])
-  ).filter(Boolean);
+  const normCls = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
+  const availableClasses: string[] = [];
+  const seenCls = new Set<string>();
+  for (const raw of [...courses.map(c => c.className), ...classes, ...papers.map(p => p.className || 'CS 2A')]) {
+    const clean = (raw || '').trim();
+    if (!clean) continue;
+    const key = normCls(clean);
+    if (!seenCls.has(key)) {
+      seenCls.add(key);
+      availableClasses.push(clean);
+    }
+  }
   if (!availableClasses.length) availableClasses.push('CS 2A');
 
+  const teacherCoursesSubjects = courses.map(c => c.subject).filter(Boolean);
+  const allSubjects = Array.from(
+    new Set([...(teacherCoursesSubjects.length ? teacherCoursesSubjects : subjects), ...papers.map(p => p.subject)])
+  ).filter(Boolean);
+
   const [type, setType] = useState<Paper['type']>('Recent test');
-  const [subject, setSubject] = useState(subjects[0]);
   const [className, setClassName] = useState(availableClasses[0]);
+  const subjectsForClass = Array.from(
+    new Set(courses.filter(c => normCls(c.className) === normCls(className)).map(c => c.subject).filter(Boolean))
+  );
+  const uploadSubjectOptions = subjectsForClass.length
+    ? subjectsForClass
+    : teacherCoursesSubjects.length
+      ? Array.from(new Set(teacherCoursesSubjects))
+      : subjects;
+  const [subject, setSubject] = useState(uploadSubjectOptions[0] || subjects[0]);
+
+  useEffect(() => {
+    if (uploadSubjectOptions.length && !uploadSubjectOptions.includes(subject)) {
+      setSubject(uploadSubjectOptions[0]);
+    }
+  }, [className, uploadSubjectOptions.join(','), subject]);
   const [year, setYear] = useState('2026');
   const [title, setTitle] = useState('Unit Test 3');
   const [file, setFile] = useState<File | null>(null);
@@ -862,12 +879,37 @@ export function PaperUpload({
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
-                <Select label="Upload subject" value={subject} onChange={setSubject} options={subjects} className="w-full text-xs" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Class *</label>
+                  <Select
+                    label="Class section"
+                    value={className}
+                    onChange={nextCls => {
+                      setClassName(nextCls);
+                      const nextSubjs = courses
+                        .filter(c => normCls(c.className) === normCls(nextCls))
+                        .map(c => c.subject)
+                        .filter(Boolean);
+                      if (nextSubjs.length && !nextSubjs.includes(subject)) setSubject(nextSubjs[0]);
+                    }}
+                    options={availableClasses}
+                    className="w-full text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
+                  <Select
+                    label="Upload subject"
+                    value={uploadSubjectOptions.includes(subject) ? subject : uploadSubjectOptions[0]}
+                    onChange={setSubject}
+                    options={uploadSubjectOptions}
+                    className="w-full text-xs"
+                  />
+                </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Paper year *</label>
                   <input
@@ -881,26 +923,15 @@ export function PaperUpload({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Class *</label>
-                  <Select
-                    label="Class section"
-                    value={className}
-                    onChange={setClassName}
-                    options={availableClasses}
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Test name *</label>
+                  <input
+                    required
+                    value={title}
+                    onChange={e => setTitle(e.target.value)}
                     className="w-full text-xs"
+                    placeholder="e.g. Unit Test 3"
                   />
                 </div>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Test name *</label>
-                <input
-                  required
-                  value={title}
-                  onChange={e => setTitle(e.target.value)}
-                  className="w-full text-xs"
-                  placeholder="e.g. Unit Test 3"
-                />
               </div>
 
               {type === 'Recent test' && (
@@ -974,7 +1005,7 @@ export function PaperUpload({
                 value={filter}
                 onChange={setFilter}
                 label="Uploaded paper subject"
-                options={['All subjects', ...subjects]}
+                options={['All subjects', ...allSubjects]}
                 className="w-full text-xs"
               />
               <Select

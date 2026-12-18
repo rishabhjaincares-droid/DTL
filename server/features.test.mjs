@@ -318,8 +318,438 @@ test('teacher common deadlines preserve new className & custom subjects, and stu
   const createdAssign = updatedTeacher.assignments.find(a => a.id === 'edge-lab-1');
   assert.equal(createdAssign.className, 'CS 2B');
 
+  // Teacher views course roster and reassigns student's class directly
+  const rosterRes = await fetch(`${baseUrl}/api/courses/${encodeURIComponent(newCourse.id)}/students`, {
+    headers: { Authorization: `Bearer ${teacherToken}` }
+  });
+  assert.equal(rosterRes.status, 200);
+  const roster = await rosterRes.json();
+  assert.ok(roster.some(s => s.id === studentWs.user.id && s.rollNo === 'CS2B-01'));
+
+  const studentDenyClass = await fetch(`${baseUrl}/api/students/${encodeURIComponent(studentWs.user.id)}/class`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Cookie: studentCookie },
+    body: JSON.stringify({ className: 'CS 3A' })
+  });
+  assert.equal(studentDenyClass.status, 403);
+
+  const classRes = await fetch(`${baseUrl}/api/students/${encodeURIComponent(studentWs.user.id)}/class`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+    body: JSON.stringify({ className: 'CS 3A' })
+  });
+  assert.equal(classRes.status, 200);
+  assert.equal((await classRes.json()).className, 'CS 3A');
+
   // Verify student sees both the updated roll number and the CS 2B assignment
   const studentAfter = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Cookie: studentCookie } })).json();
   assert.equal(studentAfter.user.rollNo, 'CS2B-01');
   assert.ok(studentAfter.deadlines.some(d => d.id === 'edge-lab-1' && d.className === 'CS 2B'));
+});
+
+
+test('atomic approve-all, honest custom-subject quizzes, submissions with rubric feedback, interventions, and peer chat', async t => {
+  const app = createApp({ allowDemo: true, plannerOptions: { env: {} } });
+  await app.ready;
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
+  t.after(() => app.close());
+
+  const tSess = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Teacher' })
+    })
+  ).json();
+  const teacherToken = tSess.token;
+
+  const sSess = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Student', studentId: 'CS2401' })
+    })
+  ).json();
+  const studentToken = sSess.token;
+
+  // 1. Custom subject without materials or AI key returns honest available:false (not Data Structures!)
+  const quizEmpty = await (
+    await fetch(`${baseUrl}/api/quiz/generate`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+      body: JSON.stringify({ subject: 'Quantum Photonics', topic: 'Waveguides' })
+    })
+  ).json();
+  assert.equal(quizEmpty.available, false);
+  assert.equal(quizEmpty.questions.length, 0);
+
+  // 2. Atomic approve-all on newly created course
+  const cRes = await (
+    await fetch(`${baseUrl}/api/courses/create`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+      body: JSON.stringify({ subject: 'Quantum Photonics', className: 'CS 2B' })
+    })
+  ).json();
+  await fetch(`${baseUrl}/api/courses/join`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ code: cRes.joinCode })
+  });
+  const approveAll = await (
+    await fetch(`${baseUrl}/api/courses/respond-all`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+      body: JSON.stringify({})
+    })
+  ).json();
+  assert.equal(approveAll.ok, true);
+  assert.equal(approveAll.approvedCount, 1);
+
+  // 3. Student submits assignment -> Teacher grades with rubric -> real count & notification emitted
+  const subRes = await fetch(`${baseUrl}/api/submissions`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ assignmentId: '1', notes: 'Completed 3NF decomposition.' })
+  });
+  assert.equal(subRes.status, 201);
+
+  const tWs = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Authorization: `Bearer ${teacherToken}` } })).json();
+  const assign1 = tWs.assignments.find(a => a.id === '1');
+  assert.equal(assign1.submitted, 1);
+
+  const gradeRes = await fetch(`${baseUrl}/api/submissions/1/CS2401/grade`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+    body: JSON.stringify({
+      score: 92,
+      maxScore: 100,
+      rubric: [{ criterion: '3NF Accuracy', score: 92, max: 100 }],
+      feedback: 'Clear functional dependency diagram.'
+    })
+  });
+  assert.equal(gradeRes.status, 200);
+
+  const sNotifs = await (await fetch(`${baseUrl}/api/notifications`, { headers: { Authorization: `Bearer ${studentToken}` } })).json();
+  assert.ok(sNotifs.some(n => n.kind === 'feedback' && n.title.includes('Graded')));
+
+  // 4. Configurable academic rules & teacher interventions
+  const cfgRes = await (
+    await fetch(`${baseUrl}/api/academics/config`, {
+      method: 'PUT',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+      body: JSON.stringify({ attendanceThreshold: 80, maxScore: 50, creditsPerSubject: 4 })
+    })
+  ).json();
+  assert.equal(cfgRes.attendanceThreshold, 80);
+
+  const intRes = await (
+    await fetch(`${baseUrl}/api/interventions`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+      body: JSON.stringify({ studentId: 'CS2401', subject: 'Database Systems', note: 'Weekly check-in', followUpDate: '2026-12-20' })
+    })
+  ).json();
+  assert.equal(intRes.status, 'open');
+
+  // 5. Invite-code Peer Chat (Common + Class channels, custom private room + join by code + pin + reactions)
+  const channels = await (await fetch(`${baseUrl}/api/chat/channels`, { headers: { Authorization: `Bearer ${studentToken}` } })).json();
+  assert.ok(channels.some(c => c.scope === 'common'));
+  assert.ok(channels.some(c => c.scope === 'class' && c.scopeValue === 'CS 2B'));
+
+  const common = channels.find(c => c.scope === 'common');
+  const postMsg = await fetch(`${baseUrl}/api/chat/messages`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ channelId: common.id, body: 'Hello from common peer lounge!' })
+  });
+  assert.equal(postMsg.status, 201);
+  const posted = await postMsg.json();
+
+  // Reaction + pin
+  const rxRes = await fetch(`${baseUrl}/api/chat/reactions`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ messageId: posted.id, emoji: '👍' })
+  });
+  assert.equal(rxRes.status, 200);
+  const pinRes = await fetch(`${baseUrl}/api/chat/pin`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ channelId: common.id, messageId: posted.id })
+  });
+  assert.equal(pinRes.status, 200);
+
+  const msgs = await (
+    await fetch(`${baseUrl}/api/chat/messages?channelId=${encodeURIComponent(common.id)}`, {
+      headers: { Authorization: `Bearer ${studentToken}` }
+    })
+  ).json();
+  assert.ok(msgs.some(m => m.body === 'Hello from common peer lounge!' && m.reactions.some(r => r.emoji === '👍' && r.count === 1)));
+
+  // Custom private room with invite code
+  const roomRes = await fetch(`${baseUrl}/api/chat/channels`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${studentToken}` },
+    body: JSON.stringify({ scope: 'group', name: 'DSA Finals Prep', isPrivate: true })
+  });
+  assert.equal(roomRes.status, 201);
+  const room = await roomRes.json();
+  assert.ok(room.inviteCode && room.isPrivate);
+
+  // Another student cannot read private room until joining via invite code
+  const s2Sess = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Student', studentId: 'CS2402' })
+    })
+  ).json();
+  const s2Denied = await fetch(`${baseUrl}/api/chat/messages?channelId=${encodeURIComponent(room.id)}`, {
+    headers: { Authorization: `Bearer ${s2Sess.token}` }
+  });
+  assert.equal(s2Denied.status, 403);
+
+  const s2Join = await fetch(`${baseUrl}/api/chat/join`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${s2Sess.token}` },
+    body: JSON.stringify({ code: room.inviteCode })
+  });
+  assert.equal(s2Join.status, 200);
+  const s2Allowed = await fetch(`${baseUrl}/api/chat/messages?channelId=${encodeURIComponent(room.id)}`, {
+    headers: { Authorization: `Bearer ${s2Sess.token}` }
+  });
+  assert.equal(s2Allowed.status, 200);
+});
+
+test('custom assessments with custom maxScore and custom/cancelled attendance sessions', async t => {
+  const app = createApp({ allowDemo: true, plannerOptions: { env: {} } });
+  await app.ready;
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
+  t.after(() => app.close());
+
+  const tSess = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Teacher' })
+    })
+  ).json();
+  const teacherToken = tSess.token;
+
+  const sSess = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Student', studentId: 'CS2401' })
+    })
+  ).json();
+  const studentToken = sSess.token;
+
+  const tWs = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Authorization: `Bearer ${teacherToken}` } })).json();
+  const studentWsBefore = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Authorization: `Bearer ${studentToken}` } })).json();
+  const dsBefore = studentWsBefore.academics.students[0].subjects.find(s => s.subject === 'Data Structures');
+
+  // 1. Create a custom Quiz 1 with maxScore = 20 and score 18 for CS2401
+  const rosterScores = Object.fromEntries(tWs.academics.students.map(s => [s.id, s.id === 'CS2401' ? 18 : null]));
+  const badQuizRes = await fetch(`${baseUrl}/api/workspace`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+    body: JSON.stringify({
+      revision: tWs.revision,
+      changes: {
+        assessments: [
+          ...tWs.assessments,
+          {
+            id: 'marks-ds-quiz-1',
+            subject: 'Data Structures',
+            className: 'CS2A',
+            kind: 'Quiz 1',
+            maxScore: 20,
+            published: true,
+            scores: { ...rosterScores, CS2401: 25 }
+          }
+        ]
+      }
+    })
+  });
+  assert.equal(badQuizRes.status, 400);
+
+  const goodQuizRes = await fetch(`${baseUrl}/api/workspace`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+    body: JSON.stringify({
+      revision: tWs.revision,
+      changes: {
+        assessments: [
+          ...tWs.assessments,
+          {
+            id: 'marks-ds-quiz-1',
+            subject: 'Data Structures',
+            className: 'CS2A',
+            kind: 'Quiz 1',
+            maxScore: 20,
+            published: true,
+            scores: rosterScores
+          }
+        ]
+      }
+    })
+  });
+  assert.equal(goodQuizRes.status, 200);
+  const tWsAfterQuiz = await goodQuizRes.json();
+
+  // 2. Add an extra class session (held) AND a cancelled session
+  const extraRecords = Object.fromEntries(tWsAfterQuiz.academics.students.map(s => [s.id, true]));
+  const attRes = await fetch(`${baseUrl}/api/workspace`, {
+    method: 'PATCH',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${teacherToken}` },
+    body: JSON.stringify({
+      revision: tWsAfterQuiz.revision,
+      changes: {
+        attendanceSessions: [
+          ...tWsAfterQuiz.attendanceSessions,
+          {
+            id: 'attendance-data-structures-2026-04-10-extra',
+            subject: 'Data Structures',
+            className: 'CS2A',
+            date: '2026-04-10',
+            slot: '16:00–17:00 · Extra Class',
+            status: 'held',
+            sessionType: 'extra',
+            records: extraRecords
+          },
+          {
+            id: 'attendance-0-2026-04-11-0',
+            subject: 'Data Structures',
+            className: 'CS2A',
+            date: '2026-04-11',
+            slot: '09:00–10:00 · Lecture',
+            status: 'cancelled',
+            sessionType: 'regular',
+            records: {}
+          }
+        ]
+      }
+    })
+  });
+  assert.equal(attRes.status, 200);
+
+  const studentWsAfter = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Authorization: `Bearer ${studentToken}` } })).json();
+  const dsAfter = studentWsAfter.academics.students[0].subjects.find(s => s.subject === 'Data Structures');
+  assert.equal(dsAfter.total, dsBefore.total + 18);
+  assert.equal(dsAfter.maximum, dsBefore.maximum + 20);
+  assert.ok(dsAfter.assessments.some(a => a.kind === 'Quiz 1' && a.score === 18 && a.maxScore === 20));
+  // Only the held extra class increments held & attended; cancelled class is excluded
+  assert.equal(dsAfter.held, dsBefore.held + 1);
+  assert.equal(dsAfter.attended, dsBefore.attended + 1);
+});
+
+test('multi-institute isolation: create institute, faculty invite code, domain auto-match, and cross-institute isolation', async t => {
+  const app = createApp({ allowDemo: true, plannerOptions: { env: {} } });
+  await app.ready;
+  await new Promise(resolve => app.server.listen(0, '127.0.0.1', resolve));
+  const baseUrl = `http://127.0.0.1:${app.server.address().port}`;
+  t.after(() => app.close());
+
+  // 1. Default teacher creates RVCE institute
+  const tDemo = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Teacher' })
+    })
+  ).json();
+
+  const createInstRes = await fetch(`${baseUrl}/api/institutes`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${tDemo.token}` },
+    body: JSON.stringify({
+      name: 'RV College of Engineering',
+      code: 'RVCE',
+      emailDomain: 'rvce.edu.in',
+      becomeTeacher: true
+    })
+  });
+  assert.equal(createInstRes.status, 201);
+  const rvce = await createInstRes.json();
+  assert.equal(rvce.code, 'RVCE');
+  assert.ok(rvce.teacherJoinCode.startsWith('RVCE-FAC-'));
+
+  // 2. Second faculty member signs up using RVCE faculty invite code -> becomes Teacher in RVCE
+  const facSignup = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Prof. Ananya Rao',
+      email: 'ananya@rvce.edu.in',
+      password: 'VeryLongSecurePassword2026!',
+      instituteCode: rvce.teacherJoinCode
+    })
+  });
+  assert.equal(facSignup.status, 200);
+  const facCookie = facSignup.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  const facWs = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Cookie: facCookie } })).json();
+  assert.equal(facWs.user.role, 'Teacher');
+  assert.equal(facWs.institute.code, 'RVCE');
+
+  // RVCE teacher creates a course
+  const rvceCourseRes = await fetch(`${baseUrl}/api/courses/create`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Cookie: facCookie },
+    body: JSON.stringify({ subject: 'AI Systems', className: 'CS 3A' })
+  });
+  assert.equal(rvceCourseRes.status, 201);
+  const rvceCourse = await rvceCourseRes.json();
+
+  // 3. Student signs up with @rvce.edu.in email (no code) -> auto-matched to RVCE
+  const stuSignup = await fetch(`${baseUrl}/api/auth/sign-up/email`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      name: 'Rohan Kulkarni',
+      email: 'rohan@rvce.edu.in',
+      password: 'VeryLongSecurePassword2026!'
+    })
+  });
+  assert.equal(stuSignup.status, 200);
+  const stuCookie = stuSignup.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
+  const stuWs = await (await fetch(`${baseUrl}/api/workspace`, { headers: { Cookie: stuCookie } })).json();
+  assert.equal(stuWs.user.role, 'Student');
+  assert.equal(stuWs.institute.code, 'RVCE');
+
+  // RVCE student can join RVCE course
+  const joinOk = await fetch(`${baseUrl}/api/courses/join`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Cookie: stuCookie },
+    body: JSON.stringify({ code: rvceCourse.joinCode })
+  });
+  assert.equal(joinOk.status, 200);
+
+  // 4. Default institute student CANNOT create an institute (403), CANNOT join RVCE course (403), and cannot see RVCE chat
+  const defStu = await (
+    await fetch(`${baseUrl}/api/demo/session`, {
+      method: 'POST',
+      headers: { Origin: ORIGIN, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: 'Student', studentId: 'CS2401' })
+    })
+  ).json();
+  const stuCreateInst = await fetch(`${baseUrl}/api/institutes`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${defStu.token}` },
+    body: JSON.stringify({ name: 'Fake College', code: 'FAKE' })
+  });
+  assert.equal(stuCreateInst.status, 403);
+  const crossJoin = await fetch(`${baseUrl}/api/courses/join`, {
+    method: 'POST',
+    headers: { Origin: ORIGIN, 'Content-Type': 'application/json', Authorization: `Bearer ${defStu.token}` },
+    body: JSON.stringify({ code: rvceCourse.joinCode })
+  });
+  assert.equal(crossJoin.status, 403);
+
+  const rvceChats = await (await fetch(`${baseUrl}/api/chat/channels`, { headers: { Cookie: stuCookie } })).json();
+  assert.ok(rvceChats.some(c => c.scope === 'common' && c.scopeValue === 'RV College of Engineering'));
+  assert.ok(!rvceChats.some(c => c.id === 'chan-common'));
 });

@@ -33,15 +33,28 @@ export type PendingRequest = {
   requestedAt: number;
 };
 
+export type InstituteInfo = {
+  id: string;
+  name: string;
+  code: string;
+  emailDomain: string;
+  teacherJoinCode?: string;
+  studentCount?: number;
+  teacherCount?: number;
+  courseCount?: number;
+};
+
 export type Workspace = {
   revision:number;
-  user:{id:string;role:'Student'|'Teacher';name:string;rollNo?:string};
+  user:{id:string;role:'Student'|'Teacher';name:string;rollNo?:string;instituteId?:string};
+  institute?: InstituteInfo | null;
   deadlines:Deadline[];
   assignments:Assignment[];
   tasks:PersonalTask[];
   draft:AssignmentDraft|null;
   courses?: (TeacherCourse | StudentCourse)[];
   classes?: string[];
+  subjects?: string[];
   academics:AcademicSnapshot;
   attendanceSessions:AttendanceSession[];
   assessments:Assessment[];
@@ -363,6 +376,8 @@ export type QuizQuestion = {
 };
 
 export type GeneratedQuiz = {
+  available?: boolean;
+  reason?: string;
   subject: string;
   topic: string;
   engine: string;
@@ -413,4 +428,327 @@ export async function updateStudentRollNo(
     throw new RequestError((data as { error?: string }).error ?? 'Could not update roll number.', response.status);
   }
   return data as { ok: boolean; studentId: string; rollNo: string };
+}
+
+export async function updateStudentClass(
+  studentId: string,
+  className: string
+): Promise<{ ok: boolean; studentId: string; className: string }> {
+  const response = await fetch(`/api/students/${encodeURIComponent(studentId)}/class`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ className }),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) {
+    throw new RequestError((data as { error?: string }).error ?? 'Could not update student class.', response.status);
+  }
+  return data as { ok: boolean; studentId: string; className: string };
+}
+
+export type CourseRosterStudent = {
+  id: string;
+  name: string;
+  rollNo: string;
+  className: string;
+  enrolledAt: number | null;
+};
+
+export async function fetchCourseStudents(courseId: string): Promise<CourseRosterStudent[]> {
+  return request<CourseRosterStudent[]>(`/courses/${encodeURIComponent(courseId)}/students`);
+}
+
+export async function approveAllCourseRequests(): Promise<{ ok: boolean; approvedCount: number }> {
+  return request<{ ok: boolean; approvedCount: number }>('/courses/respond-all', undefined, {});
+}
+
+export async function updateAcademicConfig(payload: {
+  maxScore?: number;
+  attendanceThreshold?: number;
+  creditsPerSubject?: number;
+}): Promise<import('./academic-data').AcademicConfig> {
+  const response = await fetch('/api/academics/config', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not save academic config.', response.status);
+  return data as import('./academic-data').AcademicConfig;
+}
+
+export type RubricItem = { criterion: string; score: number; max: number };
+
+export type AssignmentSubmission = {
+  assignmentId: string;
+  assignmentTitle: string;
+  subject: string;
+  className: string;
+  teacherName?: string;
+  studentId: string;
+  studentName?: string;
+  rollNo?: string;
+  status: 'submitted' | 'graded';
+  notes: string;
+  fileName: string;
+  fileSize: number;
+  score: number | null;
+  maxScore: number;
+  rubric: RubricItem[];
+  feedback: string;
+  submittedAt: number;
+  gradedAt: number | null;
+};
+
+export async function fetchSubmissions(): Promise<AssignmentSubmission[]> {
+  return request<AssignmentSubmission[]>('/submissions');
+}
+
+export async function submitAssignmentWork(payload: {
+  assignmentId: string;
+  notes: string;
+  fileName?: string;
+  mimeType?: string;
+  contentBase64?: string;
+}): Promise<{ ok: boolean; assignmentId: string; status: string; submittedAt: number }> {
+  return request('/submissions', undefined, payload);
+}
+
+export async function gradeAssignmentSubmission(
+  assignmentId: string,
+  studentId: string,
+  payload: { score: number; maxScore: number; rubric: RubricItem[]; feedback: string }
+): Promise<{ ok: boolean }> {
+  const response = await fetch(`/api/submissions/${encodeURIComponent(assignmentId)}/${encodeURIComponent(studentId)}/grade`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not grade submission.', response.status);
+  return data as { ok: boolean };
+}
+
+export async function downloadSubmissionAttachment(assignmentId: string, studentId: string, fileName: string): Promise<void> {
+  const response = await fetch(
+    `/api/submissions/${encodeURIComponent(assignmentId)}/${encodeURIComponent(studentId)}/download`,
+    { signal: AbortSignal.timeout(60000) }
+  );
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    throw new RequestError((data as { error?: string }).error ?? 'Download failed.', response.status);
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+export type ServerNotification = {
+  id: string;
+  kind: string;
+  title: string;
+  detail: string;
+  dest: string;
+  read: boolean;
+  createdAt: number;
+};
+
+export async function fetchNotifications(): Promise<ServerNotification[]> {
+  return request<ServerNotification[]>('/notifications');
+}
+
+export async function markNotificationRead(id?: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/notifications/read', undefined, { id });
+}
+
+export type TeacherIntervention = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  rollNo: string;
+  subject: string;
+  note: string;
+  followUpDate: string;
+  status: 'open' | 'checked_in' | 'resolved';
+  outcome: string;
+  createdAt: number;
+  updatedAt: number;
+};
+
+export async function fetchInterventions(): Promise<TeacherIntervention[]> {
+  return request<TeacherIntervention[]>('/interventions');
+}
+
+export async function createIntervention(payload: {
+  studentId: string;
+  subject: string;
+  note: string;
+  followUpDate: string;
+}): Promise<TeacherIntervention> {
+  return request<TeacherIntervention>('/interventions', undefined, payload);
+}
+
+export async function updateIntervention(
+  id: string,
+  payload: { status?: 'open' | 'checked_in' | 'resolved'; outcome?: string; followUpDate?: string }
+): Promise<{ ok: boolean }> {
+  const response = await fetch(`/api/interventions/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not update intervention.', response.status);
+  return data as { ok: boolean };
+}
+
+export type ClassMisconception = {
+  subject: string;
+  topic: string;
+  attempts: number;
+  avgPercent: number;
+  strugglingCount: number;
+};
+
+export async function fetchClassMisconceptions(): Promise<ClassMisconception[]> {
+  return request<ClassMisconception[]>('/analytics/misconceptions');
+}
+
+export type ChatChannel = {
+  id: string;
+  slug: string;
+  name: string;
+  scope: 'common' | 'year' | 'stream' | 'class' | 'group' | 'project';
+  scopeValue: string;
+  description: string;
+  inviteCode?: string | null;
+  isPrivate?: boolean;
+  createdBy?: string | null;
+  pinnedMessageId?: string | null;
+  isMember?: boolean;
+  memberCount?: number;
+  messageCount: number;
+};
+
+export type ChatReaction = {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+};
+
+export type ChatMessage = {
+  id: string;
+  channelId: string;
+  senderId: string;
+  senderName: string;
+  senderRoll: string;
+  senderRole: 'Student' | 'Teacher';
+  body: string;
+  replyToId: string | null;
+  reactions?: ChatReaction[];
+  createdAt: number;
+};
+
+export async function fetchChatChannels(): Promise<ChatChannel[]> {
+  return request<ChatChannel[]>('/chat/channels');
+}
+
+export async function createChatChannel(payload: {
+  scope: 'group' | 'project' | 'year' | 'stream' | 'class';
+  scopeValue: string;
+  name?: string;
+  description?: string;
+  isPrivate?: boolean;
+}): Promise<ChatChannel> {
+  return request<ChatChannel>('/chat/channels', undefined, payload);
+}
+
+export async function joinChatByCode(code: string): Promise<ChatChannel> {
+  return request<ChatChannel>('/chat/join', undefined, { code });
+}
+
+export async function leaveChatChannel(channelId: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/chat/leave', undefined, { channelId });
+}
+
+export async function regenerateChatInviteCode(channelId: string): Promise<{ channelId: string; inviteCode: string }> {
+  return request<{ channelId: string; inviteCode: string }>('/chat/regenerate-code', undefined, { channelId });
+}
+
+export async function deleteChatChannel(channelId: string): Promise<{ ok: boolean }> {
+  const response = await fetch(`/api/chat/channels/${encodeURIComponent(channelId)}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Could not delete channel.', response.status);
+  return data as { ok: boolean };
+}
+
+export async function pinChatMessage(channelId: string, messageId: string | null): Promise<{ channelId: string; pinnedMessageId: string | null }> {
+  return request<{ channelId: string; pinnedMessageId: string | null }>('/chat/pin', undefined, { channelId, messageId });
+}
+
+export async function toggleChatReaction(messageId: string, emoji: string): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>('/chat/reactions', undefined, { messageId, emoji });
+}
+
+export async function fetchInstitutes(): Promise<InstituteInfo[]> {
+  return request<InstituteInfo[]>('/institutes');
+}
+
+export async function createInstitute(payload: {
+  name: string;
+  code: string;
+  emailDomain?: string;
+  becomeTeacher?: boolean;
+}): Promise<InstituteInfo> {
+  return request<InstituteInfo>('/institutes', undefined, payload);
+}
+
+export async function joinInstituteByCode(code: string): Promise<{ ok: boolean; institute: InstituteInfo; role: 'Student' | 'Teacher' }> {
+  return request<{ ok: boolean; institute: InstituteInfo; role: 'Student' | 'Teacher' }>('/institutes/join', undefined, { code });
+}
+
+export async function regenerateInstituteTeacherCode(): Promise<{ instituteId: string; teacherJoinCode: string }> {
+  return request<{ instituteId: string; teacherJoinCode: string }>('/institutes/regenerate-teacher-code', undefined, {});
+}
+
+export async function fetchChatMessages(channelId: string): Promise<ChatMessage[]> {
+  return request<ChatMessage[]>(`/chat/messages?channelId=${encodeURIComponent(channelId)}`);
+}
+
+export async function postChatMessage(payload: {
+  channelId: string;
+  body: string;
+  replyToId?: string | null;
+}): Promise<ChatMessage> {
+  return request<ChatMessage>('/chat/messages', undefined, payload);
+}
+
+export async function deleteChatMessage(messageId: string): Promise<{ ok: boolean }> {
+  const response = await fetch(`/api/chat/messages/${encodeURIComponent(messageId)}`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(10000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (response.status === 401) window.dispatchEvent(new Event('scholarly:unauthorized'));
+  if (!response.ok) throw new RequestError((data as { error?: string }).error ?? 'Delete failed.', response.status);
+  return data as { ok: boolean };
 }

@@ -27,26 +27,64 @@ export function TeacherStudyMaterials({
   courses?: TeacherCourse[];
   notify: (msg: string) => void;
 }) {
-  const availableSubjects = useMemo(
-    () => Array.from(new Set([...courses.map(c => c.subject), ...subjects])).filter(Boolean),
-    [courses]
-  );
-  const availableClasses = useMemo(
-    () => Array.from(new Set([...classes, ...courses.map(c => c.className)])).filter(Boolean),
-    [classes, courses]
-  );
+  const normCls = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
+
+  const availableClasses = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const raw of [...courses.map(c => c.className), ...classes]) {
+      const clean = (raw || '').trim();
+      if (!clean) continue;
+      const key = normCls(clean);
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    }
+    return list.length ? list : ['CS 2A'];
+  }, [classes, courses]);
 
   const [materials, setMaterials] = useState<StudyMaterial[]>([]);
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState('');
-  const [subject, setSubject] = useState(availableSubjects[0] || subjects[0]);
   const [className, setClassName] = useState(availableClasses[0] || 'CS 2A');
+
+  const uploadSubjects = useMemo(() => {
+    const forClass = courses
+      .filter(c => normCls(c.className) === normCls(className))
+      .map(c => c.subject)
+      .filter(Boolean);
+    if (forClass.length) return Array.from(new Set(forClass));
+    const teacherAll = courses.map(c => c.subject).filter(Boolean);
+    return teacherAll.length ? Array.from(new Set(teacherAll)) : subjects;
+  }, [courses, className]);
+
+  const [subject, setSubject] = useState(uploadSubjects[0] || subjects[0]);
   const [description, setDescription] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
 
   const [subjectFilter, setSubjectFilter] = useState('All subjects');
   const [classFilter, setClassFilter] = useState('All classes');
+
+  const filterSubjects = useMemo(() => {
+    const list = Array.from(
+      new Set([...courses.map(c => c.subject), ...materials.map(m => m.subject)].filter(Boolean))
+    );
+    return list.length ? list : uploadSubjects;
+  }, [courses, materials, uploadSubjects]);
+
+  useEffect(() => {
+    if (availableClasses.length && !availableClasses.some(c => normCls(c) === normCls(className))) {
+      setClassName(availableClasses[0]);
+    }
+  }, [availableClasses, className]);
+
+  useEffect(() => {
+    if (uploadSubjects.length && !uploadSubjects.includes(subject)) {
+      setSubject(uploadSubjects[0]);
+    }
+  }, [uploadSubjects, subject]);
 
   async function load() {
     setLoading(true);
@@ -198,22 +236,22 @@ export function TeacherStudyMaterials({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
-                  <Select
-                    label="Material subject"
-                    value={subject}
-                    onChange={setSubject}
-                    options={availableSubjects}
-                    className="w-full text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Class *</label>
                   <Select
                     label="Material class"
                     value={className}
                     onChange={setClassName}
                     options={availableClasses}
+                    className="w-full text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
+                  <Select
+                    label="Material subject"
+                    value={uploadSubjects.includes(subject) ? subject : uploadSubjects[0]}
+                    onChange={setSubject}
+                    options={uploadSubjects}
                     className="w-full text-xs"
                   />
                 </div>
@@ -256,7 +294,7 @@ export function TeacherStudyMaterials({
                 label="Subject filter"
                 value={subjectFilter}
                 onChange={setSubjectFilter}
-                options={['All subjects', ...availableSubjects]}
+                options={['All subjects', ...filterSubjects]}
                 className="w-full text-xs"
               />
               <Select

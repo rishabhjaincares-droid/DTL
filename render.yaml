@@ -12,7 +12,7 @@ services:
       - key: BETTER_AUTH_SECRET
         generateValue: true
       - key: ALLOW_DEMO
-        value: "true"
+        value: "false"
       # Connect a shared PostgreSQL database (Neon, Supabase, or Render PostgreSQL)
       # so all data persists permanently across Render free-tier restarts and redeploys.
       # Leave blank only if you want ephemeral local SQLite fallback.

@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { dateLabel, students, subjects, getIsoDate } from './data';
 import { defaultDraft, type Assignment, type AssignmentDraft, type PersonalTask } from './teacher-data';
-import type { TeacherCourse, TeacherResources } from './backend';
+import {
+  downloadSubmissionAttachment,
+  fetchSubmissions,
+  gradeAssignmentSubmission,
+  type AssignmentSubmission,
+  type RubricItem,
+  type TeacherCourse,
+  type TeacherResources
+} from './backend';
 import type { AcademicStudent } from './academic-data';
 import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
 import { DeadlineCalendar } from './Deadlines';
@@ -41,7 +49,21 @@ export function TeacherDeadlines({
   const [filter, setFilter] = useState('All');
   const [selectedClass, setSelectedClass] = useState('All classes');
   const [editingTask, setEditingTask] = useState<PersonalTask | null | undefined>();
+  const [reviewingAssignment, setReviewingAssignment] = useState<Assignment | null>(null);
+  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSubmissions()
+      .then(list => {
+        if (active) setSubmissions(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [assignments.length]);
 
   const normClass = (v?: string) => (v || 'CS2A').replace(/\s+/g, '').toUpperCase();
   const availableClasses: string[] = [];
@@ -61,9 +83,20 @@ export function TeacherDeadlines({
   }
   if (!availableClasses.length) availableClasses.push('CS 2A');
 
-  const availableSubjects = Array.from(
-    new Set([...subjects, ...courses.map(c => c.subject).filter(Boolean)])
+  const draftClass = draft.className || availableClasses[0];
+  const subjectsForDraftClass = Array.from(
+    new Set(
+      courses
+        .filter(c => normClass(c.className) === normClass(draftClass))
+        .map(c => c.subject)
+        .filter(Boolean)
+    )
   );
+  const availableSubjects = subjectsForDraftClass.length
+    ? subjectsForDraftClass
+    : courses.length
+    ? Array.from(new Set(courses.map(c => c.subject).filter(Boolean)))
+    : [...subjects];
 
   const classFilterOptions = ['All classes', ...availableClasses];
   const rosterForRecipients =
@@ -88,17 +121,23 @@ export function TeacherDeadlines({
     }
     const id = draft.id ?? crypto.randomUUID();
     const previous = assignments.find(item => item.id === id);
+    const matchingClassCount =
+      (studentsList ?? []).filter(s => normClass(s.className) === normClass(draftClass)).length ||
+      courses.find(c => normClass(c.className) === normClass(draftClass))?.enrolledCount ||
+      rosterForRecipients.length;
     const assignment: Assignment = {
       ...draft,
+      className: draftClass,
+      subject: availableSubjects.includes(draft.subject) ? draft.subject : availableSubjects[0],
       id,
       title: draft.title.trim(),
       closed: previous?.closed ?? false,
       submitted: previous?.submitted ?? 0,
-      total: draft.audience === 'Entire class' ? 42 : draft.recipientIds.length
+      total: draft.audience === 'Entire class' ? matchingClassCount : draft.recipientIds.length
     };
     setAssignments(current => (previous ? current.map(item => (item.id === id ? assignment : item)) : [...current, assignment]));
     changeDraft({ id });
-    notify(`Assignment changes queued for ${assignment.total} students. No notifications were sent.`);
+    notify(`Assignment saved for ${assignment.total} student(s) in ${assignment.className}.`);
   }
 
   function editAssignment(assignment: Assignment) {
@@ -287,15 +326,34 @@ export function TeacherDeadlines({
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
-                <Select
-                  label="Assignment subject"
-                  value={availableSubjects.includes(draft.subject) ? draft.subject : availableSubjects[0]}
-                  options={availableSubjects}
-                  onChange={subject => changeDraft({ subject })}
-                  className="w-full text-xs"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Class *</label>
+                  <Select
+                    label="Class section"
+                    value={draft.className || availableClasses[0]}
+                    options={availableClasses}
+                    onChange={className => {
+                      const nextSubjs = courses
+                        .filter(c => normClass(c.className) === normClass(className))
+                        .map(c => c.subject)
+                        .filter(Boolean);
+                      const nextSubj = nextSubjs.length && !nextSubjs.includes(draft.subject) ? nextSubjs[0] : draft.subject;
+                      changeDraft({ className, subject: nextSubj });
+                    }}
+                    className="w-full text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Subject *</label>
+                  <Select
+                    label="Assignment subject"
+                    value={availableSubjects.includes(draft.subject) ? draft.subject : availableSubjects[0]}
+                    options={availableSubjects}
+                    onChange={subject => changeDraft({ subject })}
+                    className="w-full text-xs"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
@@ -351,13 +409,7 @@ export function TeacherDeadlines({
                   ))}
                 </div>
 
-                <Select
-                  label="Class section"
-                  value={draft.className || availableClasses[0]}
-                  options={availableClasses}
-                  onChange={className => changeDraft({ className })}
-                  className="w-full text-xs"
-                />
+
 
                 {draft.audience === 'Entire class' ? (
                   <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-between text-xs text-indigo-900 dark:text-indigo-200">
@@ -500,17 +552,23 @@ export function TeacherDeadlines({
                         }`}
                         style={{
                           width: `${
-                            (assignment.audience === 'Entire class'
-                              ? Math.min(assignment.submitted, assignment.total) / assignment.total
-                              : 0) * 100
+                            assignment.total > 0
+                              ? (Math.min(assignment.submitted, assignment.total) / assignment.total) * 100
+                              : 0
                           }%`
                         }}
                       />
                     </div>
-                    <small className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap">
-                      {assignment.audience === 'Entire class' ? Math.min(assignment.submitted, assignment.total) : 0} /{' '}
-                      {assignment.total} submitted
+                    <small className="text-[10px] text-slate-500 dark:text-slate-400 whitespace-nowrap font-mono">
+                      {assignment.submitted} / {assignment.total} submitted
                     </small>
+                    <button
+                      type="button"
+                      onClick={() => setReviewingAssignment(assignment)}
+                      className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors shrink-0"
+                    >
+                      Grade ({submissions.filter(s => s.assignmentId === assignment.id).length})
+                    </button>
                   </div>
                 </article>
               ))}
@@ -526,6 +584,19 @@ export function TeacherDeadlines({
           </div>
         </div>
       </div>
+
+      {reviewingAssignment && (
+        <GradingModal
+          assignment={reviewingAssignment}
+          submissions={submissions.filter(s => s.assignmentId === reviewingAssignment.id)}
+          onClose={() => setReviewingAssignment(null)}
+          onGraded={async () => {
+            const list = await fetchSubmissions().catch(() => submissions);
+            setSubmissions(list);
+          }}
+          notify={notify}
+        />
+      )}
 
       {editingTask !== undefined && (
         <TaskEditor
@@ -707,5 +778,193 @@ function TaskEditor({
         </div>
       </form>
     </dialog>
+  );
+}
+
+
+function GradingModal({
+  assignment,
+  submissions,
+  onClose,
+  onGraded,
+  notify
+}: {
+  assignment: Assignment;
+  submissions: AssignmentSubmission[];
+  onClose: () => void;
+  onGraded: () => Promise<void>;
+  notify: (msg: string) => void;
+}) {
+  const [selectedId, setSelectedId] = useState(submissions[0]?.studentId ?? '');
+  const active = submissions.find(s => s.studentId === selectedId) ?? submissions[0];
+  const [rubric, setRubric] = useState<RubricItem[]>(
+    active?.rubric?.length
+      ? active.rubric
+      : [
+          { criterion: 'Correctness & Logic', score: 35, max: 40 },
+          { criterion: 'Code / Presentation Clarity', score: 25, max: 30 },
+          { criterion: 'Completeness & Edge Cases', score: 25, max: 30 }
+        ]
+  );
+  const [feedback, setFeedback] = useState(active?.feedback ?? '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    setRubric(
+      active.rubric?.length
+        ? active.rubric
+        : [
+            { criterion: 'Correctness & Logic', score: 35, max: 40 },
+            { criterion: 'Code / Presentation Clarity', score: 25, max: 30 },
+            { criterion: 'Completeness & Edge Cases', score: 25, max: 30 }
+          ]
+    );
+    setFeedback(active.feedback ?? '');
+  }, [active?.studentId]);
+
+  const totalScore = rubric.reduce((sum, r) => sum + Number(r.score || 0), 0);
+  const maxScore = rubric.reduce((sum, r) => sum + Number(r.max || 0), 0) || 100;
+
+  async function saveGrade(e: React.FormEvent) {
+    e.preventDefault();
+    if (!active || busy) return;
+    setBusy(true);
+    try {
+      await gradeAssignmentSubmission(assignment.id, active.studentId, {
+        score: totalScore,
+        maxScore,
+        rubric,
+        feedback: feedback.trim()
+      });
+      notify(`Graded ${active.studentName || active.studentId}: ${totalScore}/${maxScore}`);
+      await onGraded();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not save grade.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-2xl rounded-2xl bg-white dark:bg-[#101625] border border-slate-200 dark:border-white/10 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+              Submissions · {assignment.title}
+            </h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {assignment.className || 'CS 2A'} · {submissions.length} submission(s) received
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <X size={16} />
+          </button>
+        </div>
+
+        {submissions.length === 0 ? (
+          <p className="text-xs text-slate-400 dark:text-slate-500 py-8 text-center">
+            No students have submitted work for this assignment yet.
+          </p>
+        ) : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2">
+              {submissions.map(s => (
+                <button
+                  type="button"
+                  key={s.studentId}
+                  onClick={() => setSelectedId(s.studentId)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
+                    active?.studentId === s.studentId
+                      ? 'bg-indigo-600 text-white border-indigo-600'
+                      : 'bg-slate-50 dark:bg-white/5 border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {s.studentName || s.studentId} ({s.rollNo || s.studentId})
+                  {s.status === 'graded' ? ` · ${s.score}/${s.maxScore}` : ''}
+                </button>
+              ))}
+            </div>
+
+            {active && (
+              <form onSubmit={saveGrade} className="space-y-4">
+                <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0c111d] border border-slate-100 dark:border-white/10 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-xs font-semibold text-slate-900 dark:text-white">Student notes</strong>
+                    {active.fileName && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void downloadSubmissionAttachment(assignment.id, active.studentId, active.fileName).catch(err =>
+                            notify(err instanceof Error ? err.message : 'Download failed.')
+                          )
+                        }
+                        className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                      >
+                        Download {active.fileName}
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-wrap">
+                    {active.notes || 'No notes provided (file attached).'}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <strong className="text-xs font-semibold text-slate-900 dark:text-white">Rubric scoring</strong>
+                    <Badge tone="purple">
+                      Total: {totalScore} / {maxScore}
+                    </Badge>
+                  </div>
+                  {rubric.map((r, idx) => (
+                    <div key={idx} className="grid grid-cols-12 items-center gap-2 p-2.5 rounded-xl border border-slate-100 dark:border-white/10">
+                      <span className="col-span-7 text-xs font-medium text-slate-700 dark:text-slate-300">{r.criterion}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={r.max}
+                        value={r.score}
+                        onChange={e => {
+                          const v = Math.min(r.max, Math.max(0, Number(e.target.value || 0)));
+                          setRubric(prev => prev.map((item, j) => (j === idx ? { ...item, score: v } : item)));
+                        }}
+                        className="col-span-3 px-2 py-1 text-xs font-mono"
+                      />
+                      <span className="col-span-2 text-xs font-mono text-slate-400 text-right">/ {r.max}</span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Feedback comment</label>
+                  <textarea
+                    rows={2}
+                    value={feedback}
+                    onChange={e => setFeedback(e.target.value)}
+                    placeholder="Specific strengths and next steps for the student..."
+                    className="w-full text-xs resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+                  <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium">
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold disabled:opacity-50"
+                  >
+                    {busy ? 'Saving…' : 'Save rubric grade & notify'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }

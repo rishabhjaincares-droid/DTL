@@ -9,8 +9,8 @@ import { invitationHash } from './auth.mjs';
 
 const origin='http://127.0.0.1:5173';
 const password='Test-only long passphrase 2049!';
-async function setup(t,filename) {
-  const app=createApp({filename});await app.ready;
+async function setup(t,filename,extra={}) {
+  const app=createApp({filename,...extra});await app.ready;
   await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve));
   const base='http://127.0.0.1:'+app.server.address().port;
   let cookie='';let closed=false;
@@ -94,4 +94,19 @@ test('repeated invalid logins are rate limited',async t=>{
   const statuses=[];
   for(let i=0;i<7;i++)statuses.push((await f.call('/api/auth/sign-in/email',{email:'missing@example.test',password})).status);
   assert(statuses.includes(429));
+});
+
+test('forgot and reset password updates credentials and invalidates old password',async t=>{
+  let capturedToken='';
+  const f=await setup(t,undefined,{authOptions:{onResetPassword:({token})=>{capturedToken=token;}}});
+  assert.equal((await f.signup('reset-user@example.test')).status,200);
+  const req=await f.call('/api/auth/request-password-reset',{email:'reset-user@example.test',redirectTo:origin+'/#Reset'});
+  assert.equal(req.status,200);
+  assert(capturedToken.length>10);
+  const newPassword='Brand-new-secure-password-2026!';
+  const reset=await f.call('/api/auth/reset-password',{newPassword,token:capturedToken});
+  assert.equal(reset.status,200);
+  assert.equal((await f.call('/api/auth/sign-in/email',{email:'reset-user@example.test',password})).status,401);
+  assert.equal((await f.call('/api/auth/sign-in/email',{email:'reset-user@example.test',password:newPassword})).status,200);
+  assert.equal((await f.call('/api/auth/reset-password',{newPassword:'Another-long-password-2026!',token:capturedToken})).status,400);
 });

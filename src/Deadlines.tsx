@@ -1,29 +1,56 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { type Deadline, dateLabel, initialDeadlines, subjects, getIsoDate } from './data';
-import { Badge, Heading, Icon, Panel, Select, Magnet, useTheme } from './ui';
+import { type Deadline, dateLabel, subjects, getIsoDate } from './data';
+import {
+  arrayBufferToBase64,
+  fetchSubmissions,
+  submitAssignmentWork,
+  type AssignmentSubmission
+} from './backend';
+import { Badge, Heading, Panel, Select, Magnet } from './ui';
 import { PlannerPanel } from './PlannerPanel';
 import {
   CalendarDays,
   Sparkles,
   Plus,
-  ShieldCheck,
-  CheckCircle2,
   Clock,
   MoreHorizontal,
-  ChevronRight,
   X,
-  Trash2
+  Trash2,
+  Upload,
+  CheckCircle2
 } from 'lucide-react';
 
-type Props = { deadlines: Deadline[]; setDeadlines: (d: Deadline[]) => void; notify: (s: string) => void };
+type Props = {
+  deadlines: Deadline[];
+  setDeadlines: (d: Deadline[]) => void;
+  notify: (s: string) => void;
+  availableSubjects?: string[];
+};
 
-export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
-  const { isDark } = useTheme();
+export function Deadlines({ deadlines, setDeadlines, notify, availableSubjects }: Props) {
   const [view, setView] = useState('Board view');
   const [subject, setSubject] = useState('All subjects');
   const [origin, setOrigin] = useState('All origins');
   const [editing, setEditing] = useState<Deadline | null | undefined>(undefined);
-  const [plan, setPlan] = useState(false);
+  const [submittingFor, setSubmittingFor] = useState<Deadline | null>(null);
+  const [submissions, setSubmissions] = useState<AssignmentSubmission[]>([]);
+
+  const subjectOptions = useMemo(() => {
+    const base = availableSubjects && availableSubjects.length ? availableSubjects : subjects;
+    return Array.from(new Set([...base, ...deadlines.map(d => d.subject)])).filter(Boolean);
+  }, [availableSubjects, deadlines]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchSubmissions()
+      .then(list => {
+        if (active) setSubmissions(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visible = deadlines.filter(
     d => (subject === 'All subjects' || d.subject === subject) && (origin === 'All origins' || d.origin === origin)
@@ -70,8 +97,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
               <button
                 className="px-4 py-2 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/80 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/5 text-xs font-semibold text-slate-700 dark:text-slate-300 shadow-2xs transition-all flex items-center gap-1.5"
                 onClick={() => {
-                  setPlan(true);
-                  setTimeout(() => document.getElementById('planner')?.scrollIntoView({ behavior: 'smooth' }), 0);
+                  document.getElementById('planner')?.scrollIntoView({ behavior: 'smooth' });
                 }}
               >
                 <Sparkles size={14} className="text-indigo-600 dark:text-indigo-400" />
@@ -101,7 +127,7 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          <Select value={subject} onChange={setSubject} options={['All subjects', ...subjects]} label="Filter deadlines by subject" />
+          <Select value={subject} onChange={setSubject} options={['All subjects', ...subjectOptions]} label="Filter deadlines by subject" />
           <Select value={origin} onChange={setOrigin} options={['All origins', 'Teacher assigned', 'Personal']} label="Filter deadlines by origin" />
           <span className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white dark:bg-[#101625] border border-slate-200/70 dark:border-white/10 text-xs font-medium text-slate-600 dark:text-slate-300 shadow-2xs">
             <CalendarDays size={13} className="text-indigo-600 dark:text-indigo-400" />
@@ -217,17 +243,31 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
                       </div>
 
                       {d.origin === 'Teacher assigned' && (
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-2 pt-2 border-t border-slate-50 dark:border-white/5">
-                          Assigned by{' '}
-                          {d.assignedBy ??
-                            ({
-                              'Mathematics IV': 'Prof. Daniel Lee',
-                              'Operating Systems': 'Prof. Sarah Patel',
-                              'Computer Networks': 'Prof. James Wilson'
-                            } as Record<string, string>)[d.subject] ??
-                            'Dr. Maya Chen'}{' '}
-                          · {d.className ?? 'CS 2A'}
-                        </p>
+                        <div className="mt-2 pt-2 border-t border-slate-50 dark:border-white/5 flex items-center justify-between gap-2">
+                          <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                            {d.assignedBy ?? 'Teacher'} · {d.className ?? 'CS 2A'}
+                          </p>
+                          {(() => {
+                            const sub = submissions.find(s => s.assignmentId === d.id);
+                            if (sub?.status === 'graded') {
+                              return (
+                                <Badge tone="green">
+                                  Graded {sub.score}/{sub.maxScore}
+                                </Badge>
+                              );
+                            }
+                            return (
+                              <button
+                                type="button"
+                                onClick={() => setSubmittingFor(d)}
+                                className="px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors flex items-center gap-1 shrink-0"
+                              >
+                                <Upload size={11} />
+                                <span>{sub ? 'Resubmit' : 'Submit work'}</span>
+                              </button>
+                            );
+                          })()}
+                        </div>
                       )}
                     </article>
                   ))}
@@ -288,14 +328,83 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
         </Panel>
       )}
 
+      {/* Submission History & Rubric Feedback */}
+      <Panel
+        title="Submission history & feedback"
+        subtitle="Submitted assignments, rubric scores, and teacher comments"
+        action={<Badge tone="purple">{submissions.length} submissions</Badge>}
+      >
+        {submissions.length === 0 ? (
+          <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">
+            No assignment submissions yet. Click &quot;Submit work&quot; on any teacher-assigned deadline above.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {submissions.map(sub => (
+              <div
+                key={sub.assignmentId}
+                className="p-3.5 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/60 dark:bg-[#0c111d] space-y-2"
+              >
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-900 dark:text-white">
+                      {sub.assignmentTitle} · {sub.subject}
+                    </strong>
+                    <small className="block text-[11px] text-slate-500 dark:text-slate-400">
+                      {sub.className} {sub.fileName ? `· ${sub.fileName}` : ''}
+                    </small>
+                  </div>
+                  <Badge tone={sub.status === 'graded' ? 'green' : 'amber'}>
+                    {sub.status === 'graded' ? `Graded · ${sub.score}/${sub.maxScore}` : 'Submitted · Awaiting review'}
+                  </Badge>
+                </div>
+                {sub.rubric.length > 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                    {sub.rubric.map((r, idx) => (
+                      <div key={idx} className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-[#101625] border border-slate-100 dark:border-white/10 text-[11px] flex items-center justify-between">
+                        <span className="text-slate-600 dark:text-slate-300 truncate">{r.criterion}</span>
+                        <strong className="font-mono text-indigo-600 dark:text-indigo-400 ml-2">
+                          {r.score}/{r.max}
+                        </strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {sub.feedback && (
+                  <p className="text-[11px] text-slate-700 dark:text-slate-300 bg-white dark:bg-[#101625] p-2.5 rounded-lg border border-slate-100 dark:border-white/10">
+                    <strong className="font-semibold">Teacher feedback:</strong> {sub.feedback}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Panel>
+
       {/* AI Planner Section */}
       <div id="planner">
         <PlannerPanel role="Student" notify={notify} />
       </div>
 
+      {submittingFor && (
+        <SubmissionModal
+          deadline={submittingFor}
+          existing={submissions.find(s => s.assignmentId === submittingFor.id)}
+          onClose={() => setSubmittingFor(null)}
+          onSubmitted={async () => {
+            setSubmittingFor(null);
+            setDeadlines(deadlines.map(x => (x.id === submittingFor.id ? { ...x, status: 'Completed' } : x)));
+            const list = await fetchSubmissions().catch(() => submissions);
+            setSubmissions(list);
+          }}
+          notify={notify}
+        />
+      )}
+
       {editing !== undefined && (
         <DeadlineModal
           deadline={editing}
+          subjectOptions={subjectOptions}
           close={() => setEditing(undefined)}
           save={d => {
             setDeadlines(editing ? deadlines.map(x => (x.id === d.id ? d : x)) : [...deadlines, d]);
@@ -319,11 +428,13 @@ export function Deadlines({ deadlines, setDeadlines, notify }: Props) {
 
 function DeadlineModal({
   deadline,
+  subjectOptions,
   close,
   save,
   remove
 }: {
   deadline: Deadline | null;
+  subjectOptions: string[];
   close: () => void;
   save: (d: Deadline) => void;
   remove?: () => void;
@@ -332,7 +443,7 @@ function DeadlineModal({
     deadline ?? {
       id: crypto.randomUUID(),
       title: '',
-      subject: subjects[0],
+      subject: subjectOptions[0] || subjects[0],
       date: getIsoDate(2),
       time: '19:00',
       priority: 'Medium',
@@ -402,7 +513,7 @@ function DeadlineModal({
             label="Deadline subject"
             value={form.subject}
             onChange={subject => setForm({ ...form, subject })}
-            options={subjects}
+            options={Array.from(new Set([form.subject, ...subjectOptions])).filter(Boolean)}
             className="w-full text-xs"
           />
         </div>
@@ -511,6 +622,112 @@ function DeadlineModal({
 function deadlineTime(value: string) {
   const [h, m] = value.split(':').map(Number);
   return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h < 12 ? 'AM' : 'PM');
+}
+
+function SubmissionModal({
+  deadline,
+  existing,
+  onClose,
+  onSubmitted,
+  notify
+}: {
+  deadline: Deadline;
+  existing?: AssignmentSubmission;
+  onClose: () => void;
+  onSubmitted: () => Promise<void>;
+  notify: (msg: string) => void;
+}) {
+  const [notes, setNotes] = useState(existing?.notes ?? '');
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!notes.trim() && !file) {
+      notify('Add submission notes or attach a file.');
+      return;
+    }
+    setBusy(true);
+    try {
+      let contentBase64 = '';
+      if (file) {
+        if (file.size > 8 * 1024 * 1024) {
+          notify('Attachment must be smaller than 8 MB.');
+          setBusy(false);
+          return;
+        }
+        contentBase64 = arrayBufferToBase64(await file.arrayBuffer());
+      }
+      await submitAssignmentWork({
+        assignmentId: deadline.id,
+        notes: notes.trim(),
+        fileName: file?.name ?? '',
+        mimeType: file?.type ?? 'application/octet-stream',
+        contentBase64
+      });
+      notify(`Submitted work for "${deadline.title}".`);
+      await onSubmitted();
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Submission failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4" role="dialog" aria-modal="true">
+      <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#101625] border border-slate-200 dark:border-white/10 shadow-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Submit Assignment</h3>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
+              {deadline.title} · {deadline.subject}
+            </p>
+          </div>
+          <button type="button" onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">Submission notes / link</label>
+            <textarea
+              rows={3}
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              placeholder="Summary of your solution, GitHub/Doc link, or answers..."
+              className="w-full text-xs resize-none"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Attach file <span className="font-normal text-slate-400">(optional, max 8 MB)</span>
+            </label>
+            <input
+              type="file"
+              accept=".pdf,.txt,.doc,.docx,.png,.jpg,.zip"
+              onChange={e => setFile(e.target.files?.[0] ?? null)}
+              className="w-full text-xs"
+            />
+          </div>
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-white/10">
+            <button type="button" onClick={onClose} className="px-3.5 py-1.5 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-medium">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={busy}
+              className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <CheckCircle2 size={13} />
+              <span>{busy ? 'Submitting…' : 'Submit work'}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
 }
 
 export function DeadlineCalendar({

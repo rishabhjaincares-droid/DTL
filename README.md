@@ -60,7 +60,7 @@ Enter that email and the generated code on the signup page. Codes expire after 2
 
 Authentication tables are added automatically without resetting deadlines or marks. Development creates a persistent random signing secret in SQLite. Production requires `BETTER_AUTH_SECRET` (32+ random characters) and `BETTER_AUTH_URL` (the HTTPS frontend origin); keep those values out of source control. No bearer token is saved in browser storage. The former demo session endpoint is disabled by default and is enabled only by the isolated legacy integration-test fixture.
 
-The database starts with sample records. Existing `scholarly:*` browser records are preserved and are **not automatically imported or deleted**, including earlier browser attendance records. Uploaded PDFs remain in IndexedDB; paper metadata, profile, and question review still use browser storage.
+The database starts with sample records. Existing `scholarly:*` browser records are preserved and are **not automatically imported or deleted**, including earlier browser attendance records. New study-material and question-paper uploads use the authenticated API and database storage. Older browser-only PDF uploads, profile preferences, and question-review records remain in browser storage and are not automatically migrated.
 
 Academic views calculate from the eight seeded students. Dr. Maya Chen can edit Data Structures and Database Systems. Attendance begins with historical counts through 15 February 2026; new sessions must be dated 16 February 2026 or later. Re-saving the same subject/date/session corrects its record without adding another class. A sample session saved during browser verification has six present and two absent students.
 
@@ -68,7 +68,7 @@ Each subject has Test 1, Test 2, and Course assessments worth 50 marks each. Stu
 
 Failed backend edits retain a recovery copy under `scholarly:unsaved-backend:Student` or `scholarly:unsaved-backend:Teacher`. The status banner reports errors and offers retry/reload; it does not silently fall back to browser-only writes.
 
-Source PDFs were not supplied by Figma. The archive and initial test-paper records therefore explain that no document is attached when viewed/downloaded. Upload a real PDF from the teacher view to exercise document storage and access. Uploaded files must be PDFs, have a PDF header, and be at most 20 MB. This local validation is not a substitute for server-side validation in a deployed product.
+Source PDFs were not supplied by Figma. The archive and initial test-paper records therefore explain that no document is attached when viewed/downloaded. Upload a real PDF from the teacher view to exercise document storage and access. Uploaded files must be PDFs, have a PDF header, and be at most 20 MB. The server authorizes paper and material downloads by role and class access. A deployed service still needs durable shared storage, backup, and operational validation.
 
 ## Project structure
 

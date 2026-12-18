@@ -4,9 +4,12 @@ import {
   type TeacherCourse,
   type StudentCourse,
   type PendingRequest,
+  type CourseRosterStudent,
   joinCourse,
   fetchPendingRequests,
+  fetchCourseStudents,
   respondCourseRequest,
+  approveAllCourseRequests,
   regenerateCourseCode,
   toggleCourseOpen,
   createCourse
@@ -238,6 +241,28 @@ export function TeacherCourseManager({
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState('');
 
+  // Per-course roster viewer state
+  const [expandedRosterId, setExpandedRosterId] = useState<string | null>(null);
+  const [rosterByCourse, setRosterByCourse] = useState<Record<string, CourseRosterStudent[]>>({});
+  const [loadingRosterId, setLoadingRosterId] = useState<string | null>(null);
+
+  async function toggleRoster(courseId: string) {
+    if (expandedRosterId === courseId) {
+      setExpandedRosterId(null);
+      return;
+    }
+    setExpandedRosterId(courseId);
+    setLoadingRosterId(courseId);
+    try {
+      const students = await fetchCourseStudents(courseId);
+      setRosterByCourse(prev => ({ ...prev, [courseId]: students }));
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Could not load course roster.');
+    } finally {
+      setLoadingRosterId(null);
+    }
+  }
+
   // Class section filter
   const [selectedClass, setSelectedClass] = useState('All classes');
   const classOptions = useMemo(() => {
@@ -335,14 +360,13 @@ export function TeacherCourseManager({
     if (pending.length === 0) return;
     setProcessingId('all');
     try {
-      for (const req of pending) {
-        await respondCourseRequest(req.courseId, req.studentId, 'approve');
-      }
-      notify(`Approved all ${pending.length} pending student requests!`);
+      const res = await approveAllCourseRequests();
+      notify(`Approved all ${res.approvedCount} pending student requests!`);
       setPending([]);
       onRefresh();
     } catch (err) {
       notify(err instanceof Error ? err.message : 'Failed to approve all requests.');
+      await fetchRequests();
     } finally {
       setProcessingId(null);
     }
@@ -503,7 +527,7 @@ export function TeacherCourseManager({
                 </div>
 
                 {/* Action buttons */}
-                <div className="flex items-center justify-between text-[11px] pt-1">
+                <div className="flex items-center justify-between gap-2 text-[11px] pt-1">
                   <button
                     onClick={() => handleToggleOpen(course.id, course.isOpen)}
                     className="flex items-center gap-1 font-medium text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
@@ -511,12 +535,44 @@ export function TeacherCourseManager({
                     {course.isOpen ? <Lock size={12} /> : <Unlock size={12} />}
                     <span>{course.isOpen ? 'Lock enrollment' : 'Open enrollment'}</span>
                   </button>
-                  {course.pendingCount > 0 && (
-                    <span className="text-amber-600 dark:text-amber-400 font-semibold">
-                      {course.pendingCount} pending approval
-                    </span>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void toggleRoster(course.id)}
+                    className="flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                  >
+                    <Users size={12} />
+                    <span>{expandedRosterId === course.id ? 'Hide roster' : `View roster (${course.enrolledCount})`}</span>
+                  </button>
                 </div>
+                {course.pendingCount > 0 && (
+                  <div className="text-[11px] text-amber-600 dark:text-amber-400 font-semibold">
+                    {course.pendingCount} pending approval
+                  </div>
+                )}
+
+                {expandedRosterId === course.id && (
+                  <div className="mt-2 pt-2.5 border-t border-slate-200/70 dark:border-white/10 space-y-1.5">
+                    {loadingRosterId === course.id ? (
+                      <p className="text-[11px] text-slate-400">Loading roster…</p>
+                    ) : (rosterByCourse[course.id] || []).length === 0 ? (
+                      <p className="text-[11px] text-slate-400">No students enrolled in this course yet.</p>
+                    ) : (
+                      <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
+                        {(rosterByCourse[course.id] || []).map(st => (
+                          <li
+                            key={st.id}
+                            className="flex items-center justify-between gap-2 text-[11px] px-2 py-1 rounded-lg bg-slate-50 dark:bg-black/20"
+                          >
+                            <span className="font-medium text-slate-800 dark:text-slate-200 truncate">{st.name}</span>
+                            <span className="font-mono text-slate-500 dark:text-slate-400 shrink-0">
+                              {st.rollNo} · {st.className}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
           </div>

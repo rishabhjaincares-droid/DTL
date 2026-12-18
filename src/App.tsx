@@ -1,5 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchPapers, updateStudentRollNo, useBackendWorkspace, type StudentCourse, type TeacherCourse } from './backend';
+import {
+  createInstitute,
+  fetchNotifications,
+  fetchPapers,
+  joinInstituteByCode,
+  markNotificationRead,
+  regenerateInstituteTeacherCode,
+  updateStudentRollNo,
+  useBackendWorkspace,
+  type InstituteInfo,
+  type ServerNotification,
+  type StudentCourse,
+  type TeacherCourse
+} from './backend';
+import { PeerChat } from './PeerChat';
 import { downloadText, getIsoDate, initialDeadlines, initialPapers, subjects, type Paper } from './data';
 import { gradeFor, type AcademicSnapshot, type AcademicStudent, type Assessment } from './academic-data';
 import type { PlannerState } from './PlannerPanel';
@@ -45,7 +59,7 @@ import {
 
 type Role = 'Student' | 'Teacher';
 
-const studentNav = ['Dashboard', 'Deadlines', 'My Classes', 'Study Materials', 'Question Papers', 'Marks', 'Attendance', 'Profile'];
+const studentNav = ['Dashboard', 'Deadlines', 'My Classes', 'Study Materials', 'Question Papers', 'Marks', 'Attendance', 'Peer Chat', 'Profile'];
 const teacherNav = [
   'Dashboard',
   'Deadlines Manager',
@@ -56,7 +70,7 @@ const teacherNav = [
   'Attendance Tracker',
   'Class Overview'
 ];
-const navIcons = ['LayoutDashboard', 'CalendarClock', 'BookOpen', 'Files', 'Files', 'ChartNoAxesCombined', 'CalendarCheck', 'UserRound'];
+const navIcons = ['LayoutDashboard', 'CalendarClock', 'BookOpen', 'Files', 'Files', 'ChartNoAxesCombined', 'CalendarCheck', 'MessageSquare', 'UserRound'];
 const teacherIcons = ['LayoutDashboard', 'CalendarClock', 'KeyRound', 'Files', 'CloudUpload', 'NotebookPen', 'CalendarCheck', 'UsersRound'];
 
 export default function App() {
@@ -152,11 +166,17 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
       : 'student';
 
   const [papers, setPapers] = useState<Paper[]>(initialPapers);
+  const [serverNotifs, setServerNotifs] = useState<ServerNotification[]>([]);
   useEffect(() => {
     let active = true;
     void fetchPapers()
       .then(list => {
         if (active) setPapers(list);
+      })
+      .catch(() => {});
+    void fetchNotifications()
+      .then(list => {
+        if (active) setServerNotifs(list);
       })
       .catch(() => {});
     return () => {
@@ -276,8 +296,22 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
       : (rawCourses as StudentCourse[]).filter(c => c.status === 'pending').length;
 
   const dueSoonIso = getIsoDate(2);
-  const notifications: { id: string; title: string; detail: string; tone: 'amber' | 'purple' | 'green'; dest: string }[] =
-    !backend.workspace || !backend.academic
+  const notifications: { id: string; serverId?: string; title: string; detail: string; tone: 'amber' | 'purple' | 'green'; dest: string }[] = [
+    ...serverNotifs
+      .filter(n => !n.read)
+      .slice(0, 6)
+      .map(n => ({
+        id: 'srv-' + n.id,
+        serverId: n.id,
+        title: n.title,
+        detail: n.detail,
+        tone: (n.kind === 'submission' || n.kind === 'intervention' ? 'amber' : n.kind === 'feedback' ? 'green' : 'purple') as
+          | 'amber'
+          | 'purple'
+          | 'green',
+        dest: n.dest
+      })),
+    ...(!backend.workspace || !backend.academic
       ? []
       : role === 'Teacher'
         ? [
@@ -379,7 +413,8 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                 tone: 'green' as const,
                 dest: 'Question Papers'
               }))
-          ];
+          ])
+  ];
 
   const results = !query.trim()
     ? []
@@ -467,8 +502,15 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
               <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
                 <span className="font-semibold text-slate-900 dark:text-white">{role}</span>
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                <span className="text-[11px] text-slate-400 dark:text-slate-500">Signed in</span>
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                  {backend.workspace?.institute?.code || 'SCHOLAR'}
+                </span>
               </div>
+              {backend.workspace?.institute?.name && (
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+                  {backend.workspace.institute.name}
+                </p>
+              )}
             </div>
 
             <nav aria-label="Main navigation" className="space-y-1">
@@ -626,6 +668,10 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                           <button
                             key={n.id}
                             onClick={() => {
+                              if (n.serverId) {
+                                void markNotificationRead(n.serverId).catch(() => {});
+                                setServerNotifs(prev => prev.map(x => (x.id === n.serverId ? { ...x, read: true } : x)));
+                              }
                               setNotice(false);
                               navigate(n.dest);
                             }}
@@ -703,6 +749,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     setDeadlines={setDeadlines}
                     papers={papers}
                     courses={rawCourses}
+                    attendanceSessions={backend.academic.attendanceSessions}
                     classes={backend.workspace.classes ?? ['CS 2A']}
                     notify={notify}
                     review={(id: string) => {
@@ -713,7 +760,18 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                 )}
 
                 {page === 'Deadlines' && (
-                  <Deadlines deadlines={deadlines} setDeadlines={setStudentDeadlines} notify={notify} />
+                  <Deadlines
+                    deadlines={deadlines}
+                    setDeadlines={setStudentDeadlines}
+                    notify={notify}
+                    availableSubjects={(() => {
+                      const approved = (backend.workspace.courses || [])
+                        .filter(c => !('enrollmentStatus' in c) || c.enrollmentStatus === 'approved' || !c.enrollmentStatus)
+                        .map(c => c.subject)
+                        .filter(Boolean);
+                      return approved.length ? Array.from(new Set(approved)) : backend.workspace.subjects;
+                    })()}
+                  />
                 )}
 
                 {page === 'My Classes' && (
@@ -744,7 +802,13 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                 )}
 
                 {page === 'Question Papers' && !reviewId && (
-                  <PaperLibrary papers={papers} review={id => setReviewId(id)} notify={notify} />
+                  <PaperLibrary
+                    papers={papers}
+                    review={id => setReviewId(id)}
+                    notify={notify}
+                    availableSubjects={backend.workspace.subjects}
+                    studentSubjects={backend.academic.data.students[0]?.subjects ?? []}
+                  />
                 )}
 
                 {page === 'Question Papers' && reviewId && (
@@ -761,6 +825,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     setPapers={setPapers}
                     notify={notify}
                     classes={backend.workspace.classes}
+                    courses={rawCourses as TeacherCourse[]}
                   />
                 )}
 
@@ -790,6 +855,7 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     notify={notify}
                     onDirtyChange={setAcademicDraftDirty}
                     classes={backend.workspace.classes}
+                    courses={rawCourses as TeacherCourse[]}
                   />
                 )}
 
@@ -807,13 +873,19 @@ function WorkspaceApp({ user, logout }: { user: Account; logout: () => Promise<v
                     notify={notify}
                     onDirtyChange={setAcademicDraftDirty}
                     classes={backend.workspace.classes}
+                    courses={rawCourses as TeacherCourse[]}
                     onRefresh={backend.reload}
                   />
+                )}
+
+                {page === 'Peer Chat' && (
+                  <PeerChat currentUserId={user.id} notify={notify} />
                 )}
 
                 {page === 'Profile' && (
                   <Profile
                     user={backend.workspace.user}
+                    institute={backend.workspace.institute ?? null}
                     onUpdated={backend.reload}
                     notify={notify}
                   />
@@ -879,6 +951,7 @@ function DashboardView({
   setDeadlines,
   papers,
   courses = [],
+  attendanceSessions = [],
   classes = ['CS 2A'],
   notify
 }: {
@@ -890,6 +963,7 @@ function DashboardView({
   setDeadlines: (d: typeof initialDeadlines) => void;
   papers: typeof initialPapers;
   courses?: (TeacherCourse | StudentCourse)[];
+  attendanceSessions?: { id: string; subject: string; className?: string; date: string; slot: string; status?: string }[];
   classes?: string[];
   notify: (msg: string) => void;
   review: (id: string) => void;
@@ -1257,33 +1331,78 @@ function DashboardView({
 
           <Panel
             title="Today's schedule"
-            subtitle={`${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · Timetable`}
+            subtitle={`${new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} · Courses & sessions`}
             action={
               <span className="text-xs font-mono text-slate-400 dark:text-slate-500">
-                {teacher ? (selectedClass === 'All classes' ? `${Math.max(1, classOptions.length - 1)} classes` : selectedClass) : (student?.className || 'CS 2A')}
+                {teacher
+                  ? (selectedClass === 'All classes' ? `${Math.max(1, classOptions.length - 1)} classes` : selectedClass)
+                  : (student?.className && !student.className.startsWith('unassigned-') ? student.className : 'Unassigned')}
               </span>
             }
           >
             <div className="space-y-3 mt-1">
-              {[
-                ['09:00 AM', 'Data Structures', 'Room B-204 · Lecture', true],
-                ['11:00 AM', 'Database Systems', 'Lab C-102 · Practical', false],
-                ['02:00 PM', 'Mathematics IV', 'Room A-301 · Tutorial', false]
-              ].map(([time, subj, room, isNext]) => (
-                <div
-                  key={String(time)}
-                  className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400">{time}</span>
-                    <div>
-                      <strong className="block text-xs font-semibold text-slate-900 dark:text-white">{subj}</strong>
-                      <small className="block text-[11px] text-slate-500 dark:text-slate-400">{room}</small>
+              {(() => {
+                const todayIso = getIsoDate(0);
+                const todaySessions = attendanceSessions
+                  .filter(s => s.date === todayIso && s.status !== 'cancelled')
+                  .filter(s => !teacher || selectedClass === 'All classes' || normClass(s.className) === normClass(selectedClass));
+
+                if (todaySessions.length > 0) {
+                  return todaySessions.slice(0, 4).map((s, idx) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                          {s.slot.split('·')[0]?.trim() || 'Today'}
+                        </span>
+                        <div className="min-w-0">
+                          <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">{s.subject}</strong>
+                          <small className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {s.slot.split('·')[1]?.trim() || 'Session'} · {s.className || 'Class'}
+                          </small>
+                        </div>
+                      </div>
+                      {idx === 0 && <Badge tone="purple">Recorded today</Badge>}
                     </div>
-                  </div>
-                  {isNext && <Badge tone="purple">Up next</Badge>}
-                </div>
-              ))}
+                  ));
+                }
+
+                const activeCourses = courses
+                  .filter(c => (!('enrollmentStatus' in c) || c.enrollmentStatus === 'approved'))
+                  .filter(c => !teacher || selectedClass === 'All classes' || normClass(c.className) === normClass(selectedClass));
+
+                if (activeCourses.length > 0) {
+                  return activeCourses.slice(0, 4).map((c, idx) => (
+                    <div
+                      key={'id' in c ? c.id : c.courseId}
+                      className="flex items-center justify-between p-3 rounded-xl border border-slate-100 dark:border-white/10 bg-slate-50/50 dark:bg-white/5"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="text-xs font-mono font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                          {c.className}
+                        </span>
+                        <div className="min-w-0">
+                          <strong className="block text-xs font-semibold text-slate-900 dark:text-white truncate">{c.subject}</strong>
+                          <small className="block text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            {'teacherName' in c ? `Faculty: ${c.teacherName}` : `${c.enrolledCount} enrolled`}
+                          </small>
+                        </div>
+                      </div>
+                      {idx === 0 && <Badge tone="blue">Active course</Badge>}
+                    </div>
+                  ));
+                }
+
+                return (
+                  <p className="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">
+                    {teacher
+                      ? 'No classes or attendance sessions recorded for today yet.'
+                      : 'Join a class in My Classes to see your active courses here.'}
+                  </p>
+                );
+              })()}
             </div>
           </Panel>
         </div>
@@ -1294,19 +1413,32 @@ function DashboardView({
 
 function Profile({
   user,
+  institute,
   onUpdated,
   notify
 }: {
   user: Account;
+  institute: InstituteInfo | null;
   onUpdated: () => void;
   notify: (msg: string) => void;
 }) {
   const [rollNo, setRollNo] = useState(user.rollNo || user.id);
   const [saving, setSaving] = useState(false);
+  const [joinCode, setJoinCode] = useState('');
+  const [joiningInst, setJoiningInst] = useState(false);
+  const [instName, setInstName] = useState('');
+  const [instCode, setInstCode] = useState('');
+  const [instDomain, setInstDomain] = useState('');
+  const [creatingInst, setCreatingInst] = useState(false);
+  const [teacherCode, setTeacherCode] = useState(institute?.teacherJoinCode || '');
 
   useEffect(() => {
     setRollNo(user.rollNo || user.id);
   }, [user.rollNo, user.id]);
+
+  useEffect(() => {
+    setTeacherCode(institute?.teacherJoinCode || '');
+  }, [institute?.teacherJoinCode]);
 
   async function saveRoll(e: React.FormEvent) {
     e.preventDefault();
@@ -1375,9 +1507,167 @@ function Profile({
             <input readOnly value={user.role} className="w-full text-xs bg-slate-50 dark:bg-white/5" />
           </div>
         </div>
-        <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-6 pt-4 border-t border-slate-100 dark:border-white/5">
-          Contact your college administrator to connect or update your enrolled academic records.
-        </p>
+      </Panel>
+
+      <Panel
+        title="Institute & Organization"
+        subtitle="Scope your classes, teachers, students, and peer chat to a specific campus (e.g. RVCE, IITB)."
+        action={<Badge tone="purple">{institute?.code || 'SCHOLAR'}</Badge>}
+      >
+        <div className="space-y-5">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0c111d] border border-slate-200/70 dark:border-white/10 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <strong className="block text-xs font-bold text-slate-900 dark:text-white">
+                  {institute?.name || 'Scholarly Campus'}
+                </strong>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Code: <strong className="font-mono">{institute?.code || 'SCHOLAR'}</strong>
+                  {institute?.emailDomain ? ` · Auto-domain: @${institute.emailDomain}` : ''}
+                </span>
+              </div>
+              <Badge tone="green">Active institute</Badge>
+            </div>
+
+            {user.role === 'Teacher' && teacherCode && (
+              <div className="pt-2 border-t border-slate-200/60 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="text-[11px] text-slate-600 dark:text-slate-300">
+                  Faculty Invite Code:{' '}
+                  <strong className="font-mono text-indigo-600 dark:text-indigo-400 select-all">{teacherCode}</strong>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard.writeText(teacherCode).catch(() => {});
+                      notify(`Faculty code ${teacherCode} copied!`);
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 bg-white dark:bg-white/10 text-[11px] font-semibold"
+                  >
+                    Copy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      try {
+                        const res = await regenerateInstituteTeacherCode();
+                        setTeacherCode(res.teacherJoinCode);
+                        notify(`New faculty invite code: ${res.teacherJoinCode}`);
+                      } catch (err) {
+                        notify(err instanceof Error ? err.message : 'Could not regenerate faculty code.');
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-white/10 text-[11px] font-medium"
+                  >
+                    Regenerate
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <form
+            onSubmit={async e => {
+              e.preventDefault();
+              if (!joinCode.trim() || joiningInst) return;
+              setJoiningInst(true);
+              try {
+                const res = await joinInstituteByCode(joinCode.trim());
+                setJoinCode('');
+                notify(`Switched to ${res.institute.name} (${res.institute.code}) as ${res.role}.`);
+                onUpdated();
+              } catch (err) {
+                notify(err instanceof Error ? err.message : 'Could not join institute.');
+              } finally {
+                setJoiningInst(false);
+              }
+            }}
+            className="space-y-1.5"
+          >
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Switch or Join an Institute (Campus Code or Faculty Code)
+            </label>
+            <div className="flex items-center gap-2">
+              <input
+                value={joinCode}
+                onChange={e => setJoinCode(e.target.value.toUpperCase())}
+                placeholder="e.g. RVCE or RVCE-FAC-1A2B"
+                maxLength={40}
+                className="flex-1 text-xs font-mono uppercase"
+              />
+              <button
+                type="submit"
+                disabled={joiningInst || !joinCode.trim()}
+                className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-semibold"
+              >
+                {joiningInst ? 'Joining…' : 'Join institute'}
+              </button>
+            </div>
+          </form>
+
+          {user.role === 'Teacher' && (
+            <form
+              onSubmit={async e => {
+                e.preventDefault();
+                if (!instName.trim() || !instCode.trim() || creatingInst) return;
+                setCreatingInst(true);
+                try {
+                  const created = await createInstitute({
+                    name: instName.trim(),
+                    code: instCode.trim().toUpperCase(),
+                    emailDomain: instDomain.trim()
+                  });
+                  setInstName('');
+                  setInstCode('');
+                  setInstDomain('');
+                  notify(`Created institute "${created.name}" (${created.code})! Faculty code: ${created.teacherJoinCode}`);
+                  onUpdated();
+                } catch (err) {
+                  notify(err instanceof Error ? err.message : 'Could not create institute.');
+                } finally {
+                  setCreatingInst(false);
+                }
+              }}
+              className="space-y-3 pt-3 border-t border-slate-100 dark:border-white/10"
+            >
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">Register a New Institute</p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input
+                  value={instName}
+                  onChange={e => setInstName(e.target.value)}
+                  placeholder="Institute Name (e.g. RVCE)"
+                  maxLength={80}
+                  className="sm:col-span-2 text-xs"
+                  required
+                />
+                <input
+                  value={instCode}
+                  onChange={e => setInstCode(e.target.value.toUpperCase())}
+                  placeholder="Code (e.g. RVCE)"
+                  maxLength={16}
+                  className="text-xs font-mono uppercase"
+                  required
+                />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <input
+                  value={instDomain}
+                  onChange={e => setInstDomain(e.target.value)}
+                  placeholder="Optional email domain (e.g. rvce.edu.in)"
+                  maxLength={80}
+                  className="flex-1 min-w-[200px] text-xs"
+                />
+                <button
+                  type="submit"
+                  disabled={creatingInst}
+                  className="px-4 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:opacity-90 disabled:opacity-50 text-white text-xs font-semibold"
+                >
+                  {creatingInst ? 'Creating…' : 'Create institute'}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
       </Panel>
     </div>
   );

@@ -9,6 +9,10 @@ import { createCourses } from './courses.mjs';
 import { createMaterials } from './materials.mjs';
 import { createPapers } from './papers.mjs';
 import { createQuiz } from './quiz.mjs';
+import { createSubmissions } from './submissions.mjs';
+import { createNotificationsAndInterventions } from './notifications.mjs';
+import { createPeerChat } from './chat.mjs';
+import { createInstitutes, DEFAULT_INSTITUTE_ID } from './institutes.mjs';
 
 export async function openDatabase(filename, options = {}) {
   const sql = await createDbAdapter({
@@ -18,20 +22,23 @@ export async function openDatabase(filename, options = {}) {
 
   await sql.exec(`
     CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value BIGINT NOT NULL);
-    CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL, class_id TEXT NOT NULL, roll_no TEXT);
-    CREATE TABLE IF NOT EXISTS assignments(id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), class_id TEXT NOT NULL, data TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, role TEXT NOT NULL, name TEXT NOT NULL, class_id TEXT NOT NULL, roll_no TEXT, institute_id TEXT NOT NULL DEFAULT 'inst-default');
+    CREATE TABLE IF NOT EXISTS assignments(id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), class_id TEXT NOT NULL, data TEXT NOT NULL, institute_id TEXT NOT NULL DEFAULT 'inst-default');
     CREATE TABLE IF NOT EXISTS recipients(assignment_id TEXT REFERENCES assignments(id) ON DELETE CASCADE, student_id TEXT REFERENCES users(id), PRIMARY KEY(assignment_id, student_id));
     CREATE TABLE IF NOT EXISTS resources(owner_id TEXT NOT NULL REFERENCES users(id), kind TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY(owner_id, kind));
     CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires BIGINT NOT NULL);
     INSERT INTO meta VALUES('revision', 0) ON CONFLICT (key) DO NOTHING;
   `);
 
-  if (sql.isPostgres) {
-    await sql.exec('ALTER TABLE users ADD COLUMN IF NOT EXISTS roll_no TEXT');
-  } else {
-    const cols = await sql.all('PRAGMA table_info(users)');
-    if (!cols.some(c => c.name === 'roll_no')) {
-      await sql.exec('ALTER TABLE users ADD COLUMN roll_no TEXT');
+  for (const ddl of [
+    'ALTER TABLE users ADD COLUMN roll_no TEXT',
+    "ALTER TABLE users ADD COLUMN institute_id TEXT NOT NULL DEFAULT 'inst-default'",
+    "ALTER TABLE assignments ADD COLUMN institute_id TEXT NOT NULL DEFAULT 'inst-default'"
+  ]) {
+    try {
+      await sql.exec(ddl);
+    } catch {
+      // Column already exists
     }
   }
   await sql.run("UPDATE users SET roll_no = id WHERE roll_no IS NULL");
@@ -51,33 +58,43 @@ export async function openDatabase(filename, options = {}) {
 
   const revision = async () => Number((await sql.get("SELECT value FROM meta WHERE key='revision'")).value);
   const members = async teacherId => {
+    const teacher = teacherId ? await sql.get('SELECT institute_id FROM users WHERE id=?', teacherId) : null;
+    const instId = teacher?.institute_id || DEFAULT_INSTITUTE_ID;
     const rows = teacherId
       ? await sql.all(
-          `SELECT DISTINCT id FROM users WHERE role='Student' AND (
-            class_id='CS2A' OR id IN (
+          `SELECT DISTINCT id FROM users WHERE role='Student' AND COALESCE(institute_id, 'inst-default')=? AND (
+            (class_id='CS2A' AND ?='inst-default') OR id IN (
               SELECT e.student_id FROM course_enrollments e
               JOIN courses c ON c.id=e.course_id
               WHERE c.teacher_id=? AND e.status='approved'
             )
           )`,
+          instId,
+          instId,
           teacherId
         )
-      : await sql.all("SELECT id FROM users WHERE role='Student' AND class_id='CS2A'");
+      : await sql.all("SELECT id FROM users WHERE role='Student' AND class_id='CS2A' AND COALESCE(institute_id, 'inst-default')='inst-default'");
     return rows.map(row => row.id);
   };
-  const allowedSubjects = async () => {
-    const extra = await sql.all('SELECT DISTINCT subject FROM courses');
+  const allowedSubjects = async (instId = DEFAULT_INSTITUTE_ID) => {
+    const extra = await sql.all("SELECT DISTINCT subject FROM courses WHERE COALESCE(institute_id, 'inst-default')=?", instId);
+    if (instId !== DEFAULT_INSTITUTE_ID && extra.length > 0) {
+      return Array.from(new Set(extra.map(r => r.subject)));
+    }
     return Array.from(new Set([...subjects, ...extra.map(r => r.subject)]));
   };
 
   async function storeAssignment(owner, item) {
     const classId = item.className || 'CS 2A';
+    const ownerRow = await sql.get('SELECT institute_id FROM users WHERE id=?', owner);
+    const instId = ownerRow?.institute_id || DEFAULT_INSTITUTE_ID;
     await sql.run(
-      'INSERT INTO assignments VALUES(?,?,?,?) ON CONFLICT(id) DO UPDATE SET class_id=excluded.class_id, data=excluded.data',
+      'INSERT INTO assignments(id, owner_id, class_id, data, institute_id) VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET class_id=excluded.class_id, data=excluded.data',
       item.id,
       owner,
       classId,
-      JSON.stringify(item)
+      JSON.stringify(item),
+      instId
     );
     await sql.run('DELETE FROM recipients WHERE assignment_id=?', item.id);
     for (const student of item.recipientIds) {
@@ -131,26 +148,36 @@ export async function openDatabase(filename, options = {}) {
     });
   }
 
+  const institutes = await createInstitutes(sql);
   const courses = await createCourses(sql);
   const academics = await createAcademics(sql);
   const planner = await createPlanner(sql, options.plannerOptions);
   const materials = await createMaterials(sql);
   const papers = await createPapers(sql);
   const quiz = await createQuiz(sql, options.plannerOptions);
+  const submissions = await createSubmissions(sql);
+  const notifications = await createNotificationsAndInterventions(sql);
+  const chat = await createPeerChat(sql);
 
   async function snapshot(user) {
+    const instId = user.institute_id || DEFAULT_INSTITUTE_ID;
     const progress = await getResource(user.id, 'progress', {});
     const audienceCheck = sql.isPostgres
       ? "(a.data::jsonb->>'audience')='Entire class'"
       : "json_extract(a.data,'$.audience')='Entire class'";
     const rows =
       user.role === 'Teacher'
-        ? await sql.all('SELECT a.*, u.name FROM assignments a JOIN users u ON u.id=a.owner_id WHERE a.owner_id=?', user.id)
+        ? await sql.all(
+            "SELECT a.*, u.name FROM assignments a JOIN users u ON u.id=a.owner_id WHERE a.owner_id=? AND COALESCE(a.institute_id, 'inst-default')=?",
+            user.id,
+            instId
+          )
         : await sql.all(
             `SELECT DISTINCT a.*, u.name FROM assignments a JOIN users u ON u.id=a.owner_id
-             WHERE (a.class_id=? OR a.class_id IN (
+             WHERE COALESCE(a.institute_id, 'inst-default')=? AND (a.class_id=? OR a.class_id IN (
                SELECT c.class_name FROM course_enrollments e JOIN courses c ON c.id=e.course_id WHERE e.student_id=? AND e.status='approved'
              )) AND (${audienceCheck} OR EXISTS(SELECT 1 FROM recipients r WHERE r.assignment_id=a.id AND r.student_id=?))`,
+            instId,
             user.class_id,
             user.id,
             user.id
@@ -192,15 +219,62 @@ export async function openDatabase(filename, options = {}) {
           ).filter(Boolean)
         : [user.class_id];
 
+    const subCounts = new Map();
+    try {
+      const counts = await sql.all('SELECT assignment_id, COUNT(*) AS cnt FROM assignment_submissions GROUP BY assignment_id');
+      for (const c of counts) subCounts.set(c.assignment_id, Number(c.cnt));
+    } catch {
+      /* table ready */
+    }
+
+    const classStudentCounts = new Map();
+    try {
+      const classRows = await sql.all("SELECT class_id, COUNT(*) AS cnt FROM users WHERE role='Student' GROUP BY class_id");
+      for (const r of classRows) {
+        const key = String(r.class_id || '').replace(/\s+/g, '').toUpperCase();
+        classStudentCounts.set(key, (classStudentCounts.get(key) ?? 0) + Number(r.cnt));
+      }
+      const enrollRows = await sql.all(
+        "SELECT c.class_name, COUNT(DISTINCT e.student_id) AS cnt FROM course_enrollments e JOIN courses c ON c.id=e.course_id WHERE e.status='approved' GROUP BY c.class_name"
+      );
+      for (const r of enrollRows) {
+        const key = String(r.class_name || '').replace(/\s+/g, '').toUpperCase();
+        classStudentCounts.set(key, Math.max(classStudentCounts.get(key) ?? 0, Number(r.cnt)));
+      }
+    } catch {
+      /* ignore */
+    }
+
+    const teacherAssignments =
+      user.role === 'Teacher'
+        ? rows.map(row => {
+            const parsed = JSON.parse(row.data);
+            const normCls = String(parsed.className || row.class_id || 'CS 2A').replace(/\s+/g, '').toUpperCase();
+            const realTotal =
+              parsed.audience === 'Selected students'
+                ? (parsed.recipientIds?.length ?? 0)
+                : classStudentCounts.get(normCls) || 0;
+            return {
+              ...parsed,
+              submitted: subCounts.get(parsed.id) ?? 0,
+              total: realTotal
+            };
+          })
+        : [];
+
+    const allKnownSubjects = await allowedSubjects(instId);
+
     return {
-      user: { id: user.id, role: user.role, name: user.name, rollNo: user.roll_no || user.id },
+      user: { id: user.id, role: user.role, name: user.name, rollNo: user.roll_no || user.id, instituteId: instId },
+      institute: await institutes.getUserInstitute(user),
       revision: await revision(),
       deadlines,
-      assignments: user.role === 'Teacher' ? rows.map(row => JSON.parse(row.data)) : [],
+      assignments: teacherAssignments,
       tasks: user.role === 'Teacher' ? await getResource(user.id, 'tasks', []) : [],
       draft: user.role === 'Teacher' ? await getResource(user.id, 'draft', defaultDraft) : null,
       courses: await courses.getCourses(user),
       classes: teacherClasses,
+      subjects: allKnownSubjects,
       academics: await academics.project(user),
       attendanceSessions: await academics.attendanceSessions(user),
       assessments: await academics.assessments(user)
@@ -217,7 +291,7 @@ export async function openDatabase(filename, options = {}) {
       requireThat(keys.length > 0 && keys.every(key => allowed.includes(key)), 'This role cannot change the requested resource.', 403);
 
       if ('deadlines' in body.changes) {
-        const validSubjects = await allowedSubjects();
+        const validSubjects = await allowedSubjects(user.institute_id || DEFAULT_INSTITUTE_ID);
         const next = list(body.changes.deadlines, 'deadlines').map(item => deadline(item, validSubjects));
         const current = (await snapshot(user)).deadlines;
         const shared = current.filter(item => item.origin === 'Teacher assigned');
@@ -300,6 +374,25 @@ export async function openDatabase(filename, options = {}) {
     return { ok: true, studentId: targetStudentId, rollNo: clean };
   }
 
+  async function updateStudentClass(actor, targetStudentId, rawClassName) {
+    requireThat(actor.role === 'Teacher', 'Only teachers can assign student classes.', 403);
+    const clean = typeof rawClassName === 'string' ? rawClassName.trim() : '';
+    requireThat(clean.length >= 2 && clean.length <= 40, 'Class name must be between 2 and 40 characters.');
+
+    const target = await sql.get("SELECT * FROM users WHERE id=? AND role='Student'", targetStudentId);
+    requireThat(target, 'Student record not found.', 404);
+
+    const allowedIds = await members(actor.id);
+    requireThat(allowedIds.includes(targetStudentId), 'You can only update classes for students enrolled in your classes.', 403);
+
+    await sql.transaction(async () => {
+      await sql.run('UPDATE users SET class_id=? WHERE id=?', clean, targetStudentId);
+      await sql.run("UPDATE meta SET value=value+1 WHERE key='revision'");
+    });
+
+    return { ok: true, studentId: targetStudentId, className: clean };
+  }
+
   return {
     dialect: sql.dialect,
     db: sql.rawDb,
@@ -307,12 +400,18 @@ export async function openDatabase(filename, options = {}) {
     snapshot,
     update,
     updateRollNo,
+    updateStudentClass,
+    institutes,
     revision,
     planner,
     courses,
     materials,
     papers,
     quiz,
+    submissions,
+    notifications,
+    chat,
+    academics,
     close: () => sql.close()
   };
 }
